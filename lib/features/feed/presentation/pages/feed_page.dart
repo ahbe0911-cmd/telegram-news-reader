@@ -9,6 +9,8 @@ import '../../../../core/settings/app_settings.dart';
 import '../../../telegram/telegram_providers.dart';
 import '../../../telegram/data/connection_health_monitor.dart';
 import '../../domain/utils/post_ordering.dart';
+import '../../domain/utils/feed_filter.dart';
+import 'topic_folders_page.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/feed_page.dart' as feed_models;
 import '../widgets/feed_loading_skeleton.dart';
@@ -33,6 +35,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
   final TextEditingController _searchController = TextEditingController();
   final List<Post> _additionalPosts = [];
   String _query = '';
+  String _topic = 'all';
   bool _loadingMore = false;
   bool _endReached = false;
   String? _loadMoreError;
@@ -56,7 +59,11 @@ class _FeedPageState extends ConsumerState<FeedPage>
   }
 
   void _handleSettingsChange() {
-    if (mounted) setState(() {});
+    if (mounted) setState(() {
+      if (_topic.startsWith('folder:') && !AppSettings.instance.topicFolders.containsKey(_topic.substring(7))) {
+        _topic = 'all';
+      }
+    });
   }
 
   @override
@@ -194,7 +201,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
         ((liveFeed.isLoading && !liveFeed.hasValue) ||
           (liveFeed.hasError && !liveFeed.hasValue) ||
           (live != null && live.posts.isEmpty && live.hasSourceFailures));
-    final feed = useLocalPreview ? cachedFeed : liveFeed;
+    var feed = useLocalPreview ? cachedFeed : liveFeed;
     _enabledChatIds = ref.watch(telegramChannelsProvider).when(
       data: (items) => items
           .where((channel) => channel.enabled && channel.chatId != null)
@@ -210,6 +217,14 @@ class _FeedPageState extends ConsumerState<FeedPage>
       loading: () => <String>{},
     );
 
+    final settings = AppSettings.instance;
+    if (_topic == 'saved') {
+      final bookmarks = saved.asData?.value;
+      if (bookmarks != null) {
+        feed = AsyncData(feed_models.FeedPage(posts: bookmarks.map((b) => b.post).toList(), nextOffset: 0, hasMore: false));
+      }
+    }
+    final topics = {'all': 'همه', 'urgent': 'فوری', for (final name in settings.topicFolders.keys) 'folder:$name': name, 'saved': 'ذخیره شده', 'videos': 'ویدیوها'};
     return Scaffold(
       appBar: AppBar(
         title: Row(
@@ -250,6 +265,19 @@ class _FeedPageState extends ConsumerState<FeedPage>
               ),
             ),
           ),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+            child: Row(children: [
+              for (final entry in topics.entries) Padding(
+                padding: const EdgeInsetsDirectional.only(end: 7),
+                child: ChoiceChip(label: Text(entry.value), selected: _topic == entry.key,
+                  onSelected: (_) => setState(() => _topic = entry.key)),
+              ),
+              ActionChip(avatar: const Icon(Icons.create_new_folder_outlined, size: 18),
+                label: const Text('پوشه‌ها'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TopicFoldersPage()))),
+            ]),
+          ),
           _ConnectionPill(
             monitor: ref.watch(telegramTdlibServiceProvider).connectionHealth,
             localPreview: useLocalPreview,
@@ -265,7 +293,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
                   // Additional pages and newly refreshed headlines share
                   // the same global newest-first ordering and unique IDs.
                   final uniquePosts = <String, Post>{
-                    for (final post in [...page.posts, ..._additionalPosts])
+                    for (final post in [...page.posts, if (_topic != 'saved') ..._additionalPosts])
                       post.id: post,
                   };
                   final posts = uniquePosts.values.toList()
@@ -282,17 +310,24 @@ class _FeedPageState extends ConsumerState<FeedPage>
                     return _EmptyFeed(onOpenChannels: widget.onOpenChannels);
                   }
 
-                  final filtered = _filterPosts(posts, _query);
+                  final filtered = filterFeedPosts(posts,
+                    query: _query, mutedKeywords: _topic == 'saved' ? const [] : settings.mutedKeywords,
+                    collapseDuplicates: _topic != 'saved' && settings.collapseDuplicates,
+                    urgentOnly: _topic == 'urgent', videosOnly: _topic == 'videos',
+                    channelNames: _topic.startsWith('folder:') ? settings.topicFolders[_topic.substring(7)]?.toSet() : null,
+                  );
                   if (filtered.isEmpty) {
                     return ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.all(28),
-                      children: const [
-                        _EmptyMessage(
+                      children: [
+                        const _EmptyMessage(
                           icon: Icons.search_off_rounded,
                           title: 'نتیجه‌ای پیدا نشد',
-                          subtitle: 'عبارت دیگری را جست‌وجو کن.',
+                          subtitle: 'فیلتر یا عبارت دیگری را انتخاب کن.',
                         ),
+                        if (page.hasMore && !_endReached && _topic != 'saved')
+                          OutlinedButton(onPressed: _loadingMore ? null : () => _loadMore(page.nextOffset + _additionalPosts.length), child: Text(_loadingMore ? 'در حال بارگذاری…' : 'جست‌وجو در خبرهای بیشتر')),
                       ],
                     );
                   }
@@ -345,8 +380,22 @@ class _FeedPageState extends ConsumerState<FeedPage>
                       }
 
                       final post = filtered[index];
-                      return PostCard(
+                      return Dismissible(
+                        key: ValueKey('swipe:${post.id}'),
+                        direction: DismissDirection.horizontal,
+                        background: const _SwipeHint(icon: Icons.done_all_rounded, label: 'خوانده شد', start: true),
+                        secondaryBackground: const _SwipeHint(icon: Icons.bookmark_add_outlined, label: 'ذخیره', start: false),
+                        confirmDismiss: (direction) async {
+                          if (direction == DismissDirection.endToStart) {
+                            if (!savedIds.contains(post.id)) await _toggleBookmark(context, post, false);
+                          } else {
+                            await settings.markRead(post.id);
+                          }
+                          return false;
+                        },
+                        child: PostCard(
                         key: ValueKey(post.id),
+                        isRead: settings.readIds.contains(post.id),
                         post: post,
                         isBookmarked: savedIds.contains(post.id),
                         onBookmark: () => _toggleBookmark(
@@ -354,7 +403,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
                           post,
                           savedIds.contains(post.id),
                         ),
-                      );
+                      ));
                     },
                   );
                 },
@@ -384,18 +433,6 @@ class _FeedPageState extends ConsumerState<FeedPage>
         ],
       ),
     );
-  }
-
-  List<Post> _filterPosts(List<Post> posts, String query) {
-    if (query.isEmpty) return posts;
-    final normalized = query.toLowerCase();
-
-    return posts.where((post) {
-      return post.title.toLowerCase().contains(normalized) ||
-          post.content.toLowerCase().contains(normalized) ||
-          post.channelTitle.toLowerCase().contains(normalized) ||
-          post.channelUsername.toLowerCase().contains(normalized);
-    }).toList(growable: false);
   }
 
   Future<void> _toggleBookmark(
@@ -589,5 +626,19 @@ class _ConnectionPill extends StatelessWidget {
             padding: EdgeInsets.zero,
           )));
     },
+  );
+}
+
+class _SwipeHint extends StatelessWidget {
+  const _SwipeHint({required this.icon, required this.label, required this.start});
+  final IconData icon;
+  final String label;
+  final bool start;
+  @override
+  Widget build(BuildContext context) => Container(
+    alignment: start ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    decoration: BoxDecoration(color: Theme.of(context).colorScheme.secondaryContainer, borderRadius: BorderRadius.circular(15)),
+    child: Column(mainAxisSize: MainAxisSize.min, children: [Icon(icon), Text(label)]),
   );
 }

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class PostActionBar extends StatelessWidget {
   const PostActionBar({required this.isBookmarked, required this.expanded,
     required this.padding, required this.onToggleExpanded, this.onBookmark,
-    this.onDownload, this.onOpenSource, this.downloadProgress, super.key});
+    this.onDownload, this.onOpenSource, this.onReader, this.downloadProgress, super.key});
   final bool isBookmarked;
   final bool expanded;
   final double padding;
@@ -11,6 +11,7 @@ class PostActionBar extends StatelessWidget {
   final VoidCallback? onBookmark;
   final VoidCallback? onDownload;
   final VoidCallback? onOpenSource;
+  final VoidCallback? onReader;
   final double? downloadProgress;
   @override
   Widget build(BuildContext context) => Column(
@@ -42,6 +43,8 @@ class PostActionBar extends StatelessWidget {
             label: Text(expanded ? 'بستن' : 'ادامه خبر')),
         ]),
       ),
+      if (onReader != null)
+        Align(alignment: AlignmentDirectional.centerStart, child: TextButton.icon(onPressed: onReader, icon: const Icon(Icons.auto_stories_outlined, size: 18), label: const Text('حالت مطالعه'))),
       if (downloadProgress != null)
         Padding(padding: EdgeInsetsDirectional.fromSTEB(padding, 0, padding, 7),
           child: LinearProgressIndicator(value: downloadProgress)),

@@ -77,6 +77,17 @@ class SettingsPage extends StatelessWidget {
                 trailing: Text('${settings.imageCacheMb}')),
             ])),
             const SizedBox(height: 18),
+            Text('فیلتر خبرها', style: AppTypography.ui.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)),
+            const SizedBox(height: 10),
+            Card(child: Column(children: [
+              SwitchListTile.adaptive(title: const Text('جمع‌کردن خبرهای تکراری'), subtitle: const Text('فقط متن بلند یکسان از کانال‌های مختلف'), value: settings.collapseDuplicates, onChanged: settings.setCollapseDuplicates),
+              const Divider(height: 1),
+              ListTile(leading: const Icon(Icons.filter_alt_outlined), title: const Text('کلمات و هشتگ‌های بی‌صدا'), subtitle: Text(settings.mutedKeywords.isEmpty ? 'هیچ فیلتری تنظیم نشده' : settings.mutedKeywords.join('، ')), onTap: () async {
+                final result = await showDialog<String>(context: context, builder: (_) => _KeywordDialog(initial: settings.mutedKeywords.join('\n')));
+                if (result != null) await settings.setMutedKeywords(result.split(RegExp(r'[,،\n]')));
+              }),
+            ])),
+            const SizedBox(height: 18),
             Text('اتصال و شبکه', style: AppTypography.ui.copyWith(
               fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary,
             )),
@@ -119,4 +130,18 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+class _KeywordDialog extends StatefulWidget {
+  const _KeywordDialog({required this.initial});
+  final String initial;
+  @override
+  State<_KeywordDialog> createState() => _KeywordDialogState();
+}
+class _KeywordDialogState extends State<_KeywordDialog> {
+  late final TextEditingController _controller = TextEditingController(text: widget.initial);
+  @override
+  void dispose() { _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => AlertDialog(title: const Text('فیلتر کلمات'), content: TextField(controller: _controller, maxLines: 5, decoration: const InputDecoration(hintText: '#تبلیغات، تخفیف', helperText: 'هر عبارت را با ویرگول یا خط جدید جدا کن.')), actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('لغو')), FilledButton(onPressed: () => Navigator.pop(context, _controller.text), child: const Text('ذخیره'))]);
 }

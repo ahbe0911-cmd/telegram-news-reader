@@ -8,12 +8,14 @@ import 'post_header.dart';
 import 'post_body_text.dart';
 import 'post_media_container.dart';
 import 'post_action_bar.dart';
+import '../pages/reader_view_page.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
     required this.post,
     required this.isBookmarked,
     this.onBookmark,
+    this.isRead = false,
     this.onDownload,
     this.downloadProgress,
     this.localMediaPaths = const {},
@@ -21,6 +23,7 @@ class PostCard extends StatefulWidget {
   });
   final Post post;
   final bool isBookmarked;
+  final bool isRead;
   final VoidCallback? onBookmark;
   final VoidCallback? onDownload;
   final double? downloadProgress;
@@ -70,6 +73,7 @@ class _PostCardState extends State<PostCard> {
           children: [
             SizedBox(height: 3, child: ColoredBox(color: accent)),
             PostHeader(post: post, accent: accent, p: p),
+            if (widget.isRead) Padding(padding: EdgeInsetsDirectional.only(start: p, end: p), child: Text('خوانده شده', style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant))),
             if (title.isNotEmpty)
               PostBodyText(text: title, expanded: _expanded,
                 scale: settings.newsTextScale, headline: true,
@@ -89,6 +93,7 @@ class _PostCardState extends State<PostCard> {
               isBookmarked: widget.isBookmarked, expanded: _expanded,
               padding: p, onBookmark: widget.onBookmark,
               onDownload: widget.onDownload,
+              onReader: post.content.trim().isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderViewPage(post: post))),
               onToggleExpanded: () => setState(() => _expanded = !_expanded),
               onOpenSource: post.permalink == null ? null : () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(
