@@ -12,6 +12,8 @@ class BookmarkMediaRecord {
   String? mimeType;
   String? fileName;
   String? thumbnailUrl;
+  int? sizeBytes;
+  int? telegramFileId;
 
   // Populated by the media/offline layer when the asset is downloaded.
   String? localPath;
@@ -22,7 +24,9 @@ class BookmarkMediaRecord {
       ..type = attachment.type.name
       ..mimeType = attachment.mimeType
       ..fileName = attachment.fileName
-      ..thumbnailUrl = attachment.thumbnailUrl;
+      ..thumbnailUrl = attachment.thumbnailUrl
+      ..sizeBytes = attachment.sizeBytes
+      ..telegramFileId = attachment.telegramFileId;
   }
 
   PostAttachment toAttachment() {
@@ -32,6 +36,9 @@ class BookmarkMediaRecord {
       mimeType: mimeType,
       fileName: fileName,
       thumbnailUrl: thumbnailUrl,
+      sizeBytes: sizeBytes,
+      telegramFileId: telegramFileId ?? (url.startsWith('tdlib://file/')
+          ? int.tryParse(url.substring('tdlib://file/'.length)) : null),
     );
   }
 
@@ -58,6 +65,7 @@ class BookmarkRecord {
 
   String? permalink;
   DateTime? publishedAt;
+  DateTime? updatedAt;
   DateTime savedAt = DateTime.now();
 
   List<BookmarkMediaRecord> attachments = [];
@@ -75,6 +83,7 @@ class BookmarkRecord {
       ..sourceUrl = post.sourceUrl
       ..permalink = post.permalink
       ..publishedAt = post.publishedAt
+      ..updatedAt = post.updatedAt
       ..savedAt = savedAt ?? DateTime.now()
       ..attachments = post.attachments
           .map(BookmarkMediaRecord.fromAttachment)
@@ -91,6 +100,7 @@ class BookmarkRecord {
       sourceUrl: sourceUrl,
       permalink: permalink,
       publishedAt: publishedAt,
+      updatedAt: updatedAt,
       attachments: attachments.map((media) => media.toAttachment()).toList(),
     );
   }

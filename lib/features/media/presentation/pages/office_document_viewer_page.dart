@@ -9,6 +9,7 @@ import 'package:xml/xml.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../widgets/save_to_device_button.dart';
+import '../widgets/open_external_file_button.dart';
 
 /// Read-only local Office preview. Document parsing runs in a background
 /// isolate so large ZIP/XML work never blocks the Telegram feed's UI thread.
@@ -47,6 +48,7 @@ class _OfficeDocumentViewerPageState extends State<OfficeDocumentViewerPage> {
           title: Text(widget.fileName,
               maxLines: 1, overflow: TextOverflow.ellipsis),
           actions: [
+            OpenExternalFileButton(path: widget.path, fileName: widget.fileName),
             SaveToDeviceButton(
               localPath: widget.path,
               fileName: widget.fileName,

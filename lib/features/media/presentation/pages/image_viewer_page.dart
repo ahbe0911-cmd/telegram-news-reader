@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../widgets/save_to_device_button.dart';
+import '../widgets/open_external_file_button.dart';
 
 /// Full-screen lightbox, with native pan/zoom and one-finger swipe-down exit.
 /// Gesture tracking is passive so it never steals pinch gestures.
@@ -150,13 +151,15 @@ class _ImageViewerPageState extends State<ImageViewerPage> {
                       mimeType: 'image/jpeg',
                       foregroundColor: Colors.white,
                     ),
-                    Text(
+                    if (widget.localPath != null)
+                      OpenExternalFileButton(path: widget.localPath!, fileName: widget.fileName, foregroundColor: Colors.white),
+                    Flexible(child: Text(
                       'برای بزرگ‌نمایی از دو انگشت استفاده کنید',
                       style: TextStyle(
                         fontSize: 11,
                         color: Colors.white.withValues(alpha: 0.83),
                       ),
-                    ),
+                    )),
                   ],
                 ),
               ),

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dio/dio.dart';
@@ -8,6 +9,11 @@ import 'package:shimmer/shimmer.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../media/data/media_download_service.dart';
+import '../../../media/data/universal_file_handler.dart';
+import '../../../media/presentation/widgets/file_attachment_card.dart';
+import '../../../media/presentation/widgets/open_external_file_button.dart';
+import '../../../media/presentation/widgets/save_to_device_button.dart';
+import '../../../media/presentation/pages/archive_preview_page.dart';
 import '../../../media/presentation/pages/audio_preview_page.dart';
 import '../../../media/presentation/pages/image_viewer_page.dart';
 import '../../../media/presentation/pages/local_document_preview_page.dart';
@@ -66,6 +72,31 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
   String? _inlineLocalPath;
   bool _visibleOnce = false;
   bool _autoRequested = false;
+  double? _downloadProgress;
+  StreamSubscription<Map<String, dynamic>>? _fileSubscription;
+  CancelToken? _cancelToken;
+  bool _cancelRequested = false;
+
+  PostAttachmentType get _type => UniversalFileHandler.effectiveType(widget.attachment);
+  FileKind get _kind => UniversalFileHandler.classify(widget.attachment);
+
+  Future<void> _cancel() async {
+    if (!_busy) return;
+    _cancelRequested = true;
+    _openWhenReady = false;
+    _cancelToken?.cancel('user cancelled');
+    final id = widget.attachment.telegramFileId;
+    if (id != null) {
+      try { await ref.read(telegramTdlibServiceProvider).cancelDownloadFile(id); }
+      catch (_) { /* completion handler keeps the UI consistent */ }
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_fileSubscription?.cancel());
+    super.dispose();
+  }
 
   void _onHeroVisibility(VisibilityInfo info) {
     if (!mounted || info.visibleFraction < 0.1) return;
@@ -88,25 +119,41 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       return;
     }
     if (!mounted) return;
-    setState(() { _busy = true; _error = null; });
+    if (_busy) { if (openAfter) _openWhenReady = true; return; }
+    setState(() { _busy = true; _error = null; _downloadProgress = null; });
+    _cancelRequested = false;
+    Dio? client;
     try {
       late final String path;
       final telegramId = widget.attachment.telegramFileId;
       if (telegramId != null) {
-        final downloaded = await ref.read(telegramTdlibServiceProvider)
-            .downloadFile(telegramId);
+        final service = ref.read(telegramTdlibServiceProvider);
+        _fileSubscription = service.fileUpdates.where((file) => file['id'] == telegramId).listen((file) {
+          final local = file['local'];
+          final total = (file['size'] as num?)?.toDouble() ?? 0;
+          if (mounted && local is Map && total > 0) {
+            final received = (local['downloaded_size'] as num?)?.toDouble() ?? 0;
+            setState(() => _downloadProgress = (received / total).clamp(0, 1).toDouble());
+          }
+        });
+        final downloaded = await service.downloadFile(telegramId);
         final local = downloaded['local'] is Map
           ? Map<String, dynamic>.from(downloaded['local'] as Map)
           : const <String, dynamic>{};
         path = local['path']?.toString() ?? '';
-        if (path.isEmpty || !await File(path).exists()) {
+        if (local['is_downloading_completed'] != true || path.isEmpty || !await File(path).exists()) {
           throw const FileSystemException('دانلود از تلگرام کامل نشد.');
         }
       } else {
-        path = await MediaDownloadService(dio: Dio())
-            .downloadAttachment(widget.attachment);
+        client = Dio();
+        _cancelToken = CancelToken();
+        path = await MediaDownloadService(dio: client)
+            .downloadAttachment(widget.attachment, cancelToken: _cancelToken,
+              onReceiveProgress: (received, total) {
+                if (mounted && total > 0) setState(() => _downloadProgress = (received / total).clamp(0, 1).toDouble());
+              });
       }
-      if (!mounted) return;
+      if (!mounted || _cancelRequested) return;
       setState(() => _cachedPath = path);
       if (openAfter || _openWhenReady) {
         _openWhenReady = false;
@@ -114,12 +161,16 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       }
     } catch (error) {
       _openWhenReady = false;
-      if (mounted) {
+      if (mounted && !_cancelRequested) {
         setState(() => _error = error.toString());
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('دانلود انجام نشد: $error')));
       }
     } finally {
+      await _fileSubscription?.cancel();
+      _fileSubscription = null;
+      _cancelToken = null;
+      client?.close(force: true);
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -137,12 +188,12 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       final url = Uri.tryParse(attachment.url);
       if (url != null && (url.scheme == 'http' || url.scheme == 'https')) {
         late final Widget destination;
-        if (attachment.type == PostAttachmentType.image) {
+        if (_type == PostAttachmentType.image) {
           destination = ImageViewerPage(url: attachment.url, fileName: attachment.fileName);
-        } else if (attachment.type == PostAttachmentType.video) {
+        } else if (_type == PostAttachmentType.video) {
           setState(() { _inlineVideo = true; _inlineLocalPath = null; });
           return;
-        } else if (attachment.type == PostAttachmentType.audio) {
+        } else if (_type == PostAttachmentType.audio) {
           destination = AudioPreviewPage(url: attachment.url, fileName: attachment.fileName);
         } else if (_isPdf) {
           destination = PdfViewerPage(url: attachment.url, fileName: attachment.fileName);
@@ -161,27 +212,20 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     await _fetch(openAfter: true);
   }
 
-  bool get _isOffice =>
-      widget.attachment.fileName?.toLowerCase().endsWith('.docx') == true ||
-      widget.attachment.fileName?.toLowerCase().endsWith('.xlsx') == true ||
-      widget.attachment.mimeType?.toLowerCase().contains('wordprocessingml') == true ||
-      widget.attachment.mimeType?.toLowerCase().contains('spreadsheetml') == true;
-
-  bool get _isPdf =>
-      widget.attachment.mimeType?.toLowerCase().contains('pdf') == true ||
-      widget.attachment.fileName?.toLowerCase().endsWith('.pdf') == true;
+  bool get _isOffice => _kind == FileKind.word || _kind == FileKind.sheet;
+  bool get _isPdf => _kind == FileKind.pdf;
 
   Future<void> _preview(String path) async {
     final attachment = widget.attachment;
     final isPdf = _isPdf;
     late final Widget destination;
-    if (attachment.type == PostAttachmentType.image) {
+    if (_type == PostAttachmentType.image) {
       destination = ImageViewerPage(url: '', localPath: path,
           fileName: attachment.fileName);
-    } else if (attachment.type == PostAttachmentType.video) {
+    } else if (_type == PostAttachmentType.video) {
       if (mounted) setState(() { _inlineVideo = true; _inlineLocalPath = path; });
       return;
-    } else if (attachment.type == PostAttachmentType.audio) {
+    } else if (_type == PostAttachmentType.audio) {
       destination = AudioPreviewPage(localPath: path,
           fileName: attachment.fileName);
     } else if (isPdf) {
@@ -194,6 +238,9 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
             (attachment.mimeType?.contains('spreadsheet') == true
                 ? 'document.xlsx' : 'document.docx'),
       );
+    } else if (_kind == FileKind.zip || _kind == FileKind.presentation) {
+      destination = ArchivePreviewPage(path: path, fileName: attachment.fileName,
+        presentation: _kind == FileKind.presentation);
     } else {
       destination = LocalDocumentPreviewPage(
           path: path, fileName: attachment.fileName);
@@ -206,13 +253,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
   @override
   Widget build(BuildContext context) {
     final attachment = widget.attachment;
-    final icon = switch (attachment.type) {
-      PostAttachmentType.image => Icons.image_rounded,
-      PostAttachmentType.video => Icons.play_circle_rounded,
-      PostAttachmentType.audio => Icons.headphones_rounded,
-      PostAttachmentType.document => Icons.description_rounded,
-      PostAttachmentType.unknown => Icons.attach_file_rounded,
-    };
+
     if (widget.hero) {
       return VisibilityDetector(key: ObjectKey(this),
         onVisibilityChanged: _onHeroVisibility,
@@ -279,7 +320,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
         ));
       }));
     }
-    if (attachment.type == PostAttachmentType.video) {
+    if (_type == PostAttachmentType.video) {
       if (_inlineVideo) {
         return SizedBox(width: 290, child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -287,6 +328,11 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
             InlineVideoPlayer(key: ValueKey(_inlineLocalPath ?? attachment.url),
               url: attachment.url, localPath: _inlineLocalPath,
               thumbnailUrl: attachment.thumbnailUrl, autoPlay: true),
+            if (_inlineLocalPath != null)
+              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                SaveToDeviceButton(localPath: _inlineLocalPath, fileName: attachment.fileName, mimeType: attachment.mimeType),
+                OpenExternalFileButton(path: _inlineLocalPath!, fileName: attachment.fileName),
+              ]),
             Align(alignment: AlignmentDirectional.centerEnd,
               child: TextButton.icon(onPressed: () => setState(() {
                 _inlineVideo = false;
@@ -359,7 +405,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       );
     }
 
-    if (attachment.type == PostAttachmentType.audio) {
+    if (_type == PostAttachmentType.audio) {
       return SizedBox(
         width: 290,
         child: Material(
@@ -438,41 +484,13 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
         ),
       );
     }
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: _openAttachment,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 240),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(9, 5, 9, 5),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(icon, color: AppPalette.primary, size: 19),
-              const SizedBox(width: 7),
-              Flexible(child: Text(
-                attachment.fileName ?? 'فایل رسانه',
-                maxLines: 1, overflow: TextOverflow.ellipsis,
-                style: AppTypography.ui.copyWith(fontSize: 12),
-              )),
-              const SizedBox(width: 5),
-              _busy
-                ? const SizedBox(width: 19, height: 19,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : IconButton(
-                    constraints: const BoxConstraints(minWidth: 30, minHeight: 30),
-                    padding: EdgeInsets.zero,
-                    tooltip: 'دانلود و نمایش',
-                    onPressed: _busy ? null : () => _fetch(openAfter: false),
-                    icon: Icon((_cachedPath ?? widget.localPath) == null
-                      ? Icons.download_rounded : Icons.visibility_rounded,
-                      color: AppPalette.primary, size: 20),
-                  ),
-            ]),
-          ),
-        ),
-      ),
+    return FileAttachmentCard(
+      attachment: attachment,
+      localPath: _cachedPath ?? widget.localPath,
+      busy: _busy, progress: _downloadProgress,
+      onOpen: _openAttachment,
+      onDownload: () => _fetch(openAfter: false),
+      onCancel: _cancel,
     );
   }
 }

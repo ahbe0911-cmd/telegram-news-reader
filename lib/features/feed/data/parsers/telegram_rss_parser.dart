@@ -246,23 +246,23 @@ final class TelegramRssParser {
 
     if (mime.startsWith('image/') ||
         media == 'image' ||
-        RegExp(r'\.(png|jpe?g|gif|webp|bmp|avif)$').hasMatch(path)) {
+        RegExp(r'\.(png|jpe?g|gif|webp|bmp|avif|heic|heif)$').hasMatch(path)) {
       return PostAttachmentType.image;
     }
 
     if (mime.startsWith('video/') ||
         media == 'video' ||
-        RegExp(r'\.(mp4|m4v|mov|webm|m3u8)$').hasMatch(path)) {
+        RegExp(r'\.(mp4|m4v|mov|webm|mkv|m3u8)$').hasMatch(path)) {
       return PostAttachmentType.video;
     }
 
     if (mime.startsWith('audio/') ||
-        RegExp(r'\.(mp3|m4a|aac|ogg|wav|flac)$').hasMatch(path)) {
+        RegExp(r'\.(mp3|m4a|aac|ogg|opus|wav|flac)$').hasMatch(path)) {
       return PostAttachmentType.audio;
     }
 
     if (mime == 'application/pdf' ||
-        RegExp(r'\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|epub)$')
+        RegExp(r'\.(pdf|doc|docx|ppt|pptx|xls|xlsx|zip|rar|7z|apk|txt|csv|json|md|epub)$')
             .hasMatch(path)) {
       return PostAttachmentType.document;
     }

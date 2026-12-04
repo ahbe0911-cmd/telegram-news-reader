@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/channel_accent.dart';
 import '../../../web/presentation/pages/in_app_browser_page.dart';
+import '../../../media/data/universal_file_handler.dart';
 import '../../domain/entities/post.dart';
 import 'post_header.dart';
 import 'post_body_text.dart';
@@ -46,7 +47,7 @@ class _PostCardState extends State<PostCard> {
     final body = post.title.trim().isNotEmpty
         ? post.content.trim()
         : post.content.trim().substring(title.length).trim();
-    final images = post.attachments.where((a) => a.type == PostAttachmentType.image).toList();
+    final images = post.attachments.where((a) => UniversalFileHandler.effectiveType(a) == PostAttachmentType.image).toList();
     final hero = images.isNotEmpty && settings.showImages ? images.first : null;
     final remaining = post.attachments.where((a) => a != hero).toList();
     final p = settings.compactCards ? 12.0 : 17.0;

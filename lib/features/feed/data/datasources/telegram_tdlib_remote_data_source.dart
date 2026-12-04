@@ -211,6 +211,7 @@ final class TelegramTdlibRemoteDataSource {
       fileName: fileName,
       mimeType: mimeType,
       telegramFileId: fileId,
+      sizeBytes: (file['size'] as num?)?.toInt() == 0 ? null : (file['size'] as num?)?.toInt(),
     ));
   }
 

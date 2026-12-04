@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/di/providers.dart';
 import '../../../feed/presentation/widgets/post_card.dart';
 import '../../../media/data/media_download_service.dart';
+import '../../../telegram/telegram_providers.dart';
 import '../../domain/entities/bookmark.dart';
 
 class BookmarksPage extends ConsumerWidget {
@@ -28,6 +29,7 @@ class BookmarksPage extends ConsumerWidget {
             itemCount: items.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) => _BookmarkCard(
+              key: ValueKey(items[index].post.id),
               bookmark: items[index],
             ),
           );
@@ -45,7 +47,7 @@ class BookmarksPage extends ConsumerWidget {
 }
 
 class _BookmarkCard extends ConsumerStatefulWidget {
-  const _BookmarkCard({required this.bookmark});
+  const _BookmarkCard({required this.bookmark, super.key});
 
   final Bookmark bookmark;
 
@@ -80,7 +82,20 @@ class _BookmarkCardState extends ConsumerState<_BookmarkCard> {
           continue;
         }
 
-        final path = await service.downloadAttachment(
+        final nativeId = attachment.telegramFileId;
+        final String path;
+        if (nativeId != null) {
+          final result = await ref.read(telegramTdlibServiceProvider).downloadFile(nativeId);
+          final local = result['local'];
+          if (local is! Map || local['is_downloading_completed'] != true) {
+            throw const FileSystemException('دانلود تلگرام کامل نشده است.');
+          }
+          path = local['path']?.toString() ?? '';
+          if (path.isEmpty || !await File(path).exists()) {
+            throw const FileSystemException('مسیر فایل معتبر نیست.');
+          }
+        } else {
+          path = await service.downloadAttachment(
           attachment,
           onReceiveProgress: (received, total) {
             if (!mounted) return;
@@ -91,6 +106,7 @@ class _BookmarkCardState extends ConsumerState<_BookmarkCard> {
             });
           },
         );
+        }
 
         await repository.updateAttachmentLocalPath(
           postId: widget.bookmark.post.id,

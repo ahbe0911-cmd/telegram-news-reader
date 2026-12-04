@@ -62,6 +62,8 @@ class TelegramTdlibService {
   // the sole owner of the native client and its ordered receive loop.
   final StreamController<int> _changedChatIds =
       StreamController<int>.broadcast();
+  final _fileUpdates = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get fileUpdates => _fileUpdates.stream;
 
   final Map<int, Completer<Map<String, dynamic>>> _pending = {};
   TelegramAuthStatus _status =
@@ -319,6 +321,10 @@ class TelegramTdlibService {
     );
   }
 
+  Future<void> cancelDownloadFile(int fileId) async {
+    await _request('cancelDownloadFile', {'file_id': fileId, 'only_if_pending': false});
+  }
+
   Future<void> logout() async {
     await _request('logOut', const {});
   }
@@ -549,6 +555,9 @@ class TelegramTdlibService {
 
     // Only signal the UI. TDLib requests remain correlated via @extra above.
     final kind = data['@type'];
+    if (kind == 'updateFile' && data['file'] is Map && !_fileUpdates.isClosed) {
+      _fileUpdates.add(Map<String, dynamic>.from(data['file'] as Map));
+    }
     if (kind == 'updateConnectionState') {
       final state = data['state'];
       if (state is Map) connectionHealth.update(state['@type']?.toString());
@@ -872,6 +881,7 @@ class TelegramTdlibService {
     await _stopWorker();
     await _statusController.close();
     await _changedChatIds.close();
+    await _fileUpdates.close();
     connectionHealth.dispose();
   }
 }

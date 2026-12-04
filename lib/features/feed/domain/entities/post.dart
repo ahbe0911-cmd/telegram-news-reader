@@ -14,6 +14,7 @@ final class PostAttachment {
     this.fileName,
     this.thumbnailUrl,
     this.telegramFileId,
+    this.sizeBytes,
   });
 
   final String url;
@@ -24,6 +25,8 @@ final class PostAttachment {
 
   /// Native TDLib file identifier; null for ordinary HTTP attachments.
   final int? telegramFileId;
+  /// Exact source size, when provided; unknown sizes remain null.
+  final int? sizeBytes;
 }
 
 final class Post {
