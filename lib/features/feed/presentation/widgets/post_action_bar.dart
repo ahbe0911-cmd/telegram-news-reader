@@ -1,0 +1,51 @@
+import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
+
+class PostActionBar extends StatelessWidget {
+  const PostActionBar({required this.isBookmarked, required this.expanded,
+    required this.padding, required this.onToggleExpanded, this.onBookmark,
+    this.onDownload, this.onOpenSource, this.downloadProgress, super.key});
+  final bool isBookmarked;
+  final bool expanded;
+  final double padding;
+  final VoidCallback onToggleExpanded;
+  final VoidCallback? onBookmark;
+  final VoidCallback? onDownload;
+  final VoidCallback? onOpenSource;
+  final double? downloadProgress;
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: EdgeInsetsDirectional.fromSTEB(padding - 4, 0, padding - 4, 4),
+        child: Row(children: [
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: isBookmarked ? 'حذف نشانک' : 'ذخیره خبر',
+            onPressed: onBookmark,
+            icon: Icon(isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+              size: 22, color: isBookmarked ? AppPalette.coral : AppPalette.muted),
+          ),
+          if (onDownload != null)
+            IconButton(visualDensity: VisualDensity.compact,
+              tooltip: 'دانلود همه رسانه‌ها', onPressed: onDownload,
+              icon: const Icon(Icons.download_rounded, color: AppPalette.primary)),
+          if (onOpenSource != null)
+            IconButton(visualDensity: VisualDensity.compact,
+              tooltip: 'نمایش منبع در برنامه', onPressed: onOpenSource,
+              icon: const Icon(Icons.link_rounded, size: 21)),
+          const Spacer(),
+          TextButton.icon(onPressed: onToggleExpanded,
+            style: TextButton.styleFrom(visualDensity: VisualDensity.compact,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            icon: Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20),
+            label: Text(expanded ? 'بستن' : 'ادامه خبر')),
+        ]),
+      ),
+      if (downloadProgress != null)
+        Padding(padding: EdgeInsetsDirectional.fromSTEB(padding, 0, padding, 7),
+          child: LinearProgressIndicator(value: downloadProgress)),
+    ],
+  );
+}
