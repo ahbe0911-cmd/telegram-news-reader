@@ -163,6 +163,7 @@ class _BookmarkCardState extends ConsumerState<_BookmarkCard> {
     return PostCard(
       post: bookmark.post,
       isBookmarked: true,
+      showReadStatus: false,
       localMediaPaths: bookmark.localMediaPaths,
       onBookmark: _removeBookmark,
       onDownload: hasMedia && !bookmark.isFullyAvailableOffline

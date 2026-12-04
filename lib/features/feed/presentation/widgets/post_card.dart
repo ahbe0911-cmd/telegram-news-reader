@@ -16,6 +16,8 @@ class PostCard extends StatefulWidget {
     required this.isBookmarked,
     this.onBookmark,
     this.isRead = false,
+    this.showReadStatus = true,
+    this.onRead,
     this.onDownload,
     this.downloadProgress,
     this.localMediaPaths = const {},
@@ -24,6 +26,8 @@ class PostCard extends StatefulWidget {
   final Post post;
   final bool isBookmarked;
   final bool isRead;
+  final bool showReadStatus;
+  final VoidCallback? onRead;
   final VoidCallback? onBookmark;
   final VoidCallback? onDownload;
   final double? downloadProgress;
@@ -34,6 +38,11 @@ class PostCard extends StatefulWidget {
 
 class _PostCardState extends State<PostCard> {
   bool _expanded = false;
+
+  void _toggleExpanded() {
+    setState(() => _expanded = !_expanded);
+    if (_expanded && !widget.isRead) widget.onRead?.call();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -56,24 +65,31 @@ class _PostCardState extends State<PostCard> {
     final p = settings.compactCards ? 12.0 : 17.0;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final accent = ChannelAccent.forSource(post.channelUsername, brightness: theme.brightness);
+    final accent = ChannelAccent.forPost(post.id, brightness: theme.brightness);
+    final unread = widget.showReadStatus && !widget.isRead;
+    final surface = unread
+        ? Color.alphaBlend(accent.withValues(alpha: theme.brightness == Brightness.dark ? 0.10 : 0.065), colors.surfaceContainerLow)
+        : colors.surfaceContainerLow;
+    final stripe = unread ? accent : colors.outline;
 
     return Card(
-      elevation: 0,
-      color: colors.surfaceContainerLow,
+      elevation: unread ? 1 : 0,
+      shadowColor: accent.withValues(alpha: 0.18),
+      surfaceTintColor: Colors.transparent,
+      color: surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(15),
-        side: BorderSide(color: colors.outline),
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: unread ? accent.withValues(alpha: 0.28) : colors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => setState(() => _expanded = !_expanded),
+        onTap: _toggleExpanded,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            SizedBox(height: 3, child: ColoredBox(color: accent)),
-            PostHeader(post: post, accent: accent, p: p),
-            if (widget.isRead) Padding(padding: EdgeInsetsDirectional.only(start: p, end: p), child: Text('خوانده شده', style: theme.textTheme.labelSmall?.copyWith(color: colors.onSurfaceVariant))),
+            SizedBox(height: unread ? 4 : 2, child: ColoredBox(color: stripe)),
+            PostHeader(post: post, accent: accent, p: p,
+              isRead: widget.isRead, showReadStatus: widget.showReadStatus),
             if (title.isNotEmpty)
               PostBodyText(text: title, expanded: _expanded,
                 scale: settings.newsTextScale, headline: true,
@@ -93,8 +109,12 @@ class _PostCardState extends State<PostCard> {
               isBookmarked: widget.isBookmarked, expanded: _expanded,
               padding: p, onBookmark: widget.onBookmark,
               onDownload: widget.onDownload,
-              onReader: post.content.trim().isEmpty ? null : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReaderViewPage(post: post))),
-              onToggleExpanded: () => setState(() => _expanded = !_expanded),
+              onReader: post.content.trim().isEmpty ? null : () {
+                if (!widget.isRead) widget.onRead?.call();
+                Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => ReaderViewPage(post: post)));
+              },
+              onToggleExpanded: _toggleExpanded,
               onOpenSource: post.permalink == null ? null : () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => InAppBrowserPage(initialUrl: post.permalink!))),

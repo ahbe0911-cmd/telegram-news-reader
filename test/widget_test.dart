@@ -63,10 +63,11 @@ void main() {
       sourceUrl: 'https://example.com',
       publishedAt: DateTime(2026, 11, 8, 12),
     );
+    var opened = 0;
     await tester.pumpWidget(MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(body: SingleChildScrollView(
-        child: PostCard(post: post, isBookmarked: false),
+        child: PostCard(post: post, isBookmarked: false, onRead: () => opened++),
       )),
     ));
     final texts = tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).toList();
@@ -76,9 +77,36 @@ void main() {
     expect(texts.first.style.fontSize, inInclusiveRange(18, 20));
     expect(texts.last.maxLines, 2);
     expect(find.text('۱۴۰۵/۰۸/۱۷'), findsOneWidget);
+    expect(find.text('جدید'), findsOneWidget);
     await tester.tap(find.text('ادامه خبر'));
     await tester.pump();
     final expanded = tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).toList();
     expect(expanded.last.maxLines, isNull);
+    expect(opened, 1);
   });
+  test('per-post accents are stable and vary by message ID', () {
+    final first = ChannelAccent.forPost('channel:1');
+    expect(ChannelAccent.forPost('channel:1'), first);
+    expect(ChannelAccent.forPost('channel:2'), isNot(first));
+    expect(ChannelAccent.forPost('channel:1', brightness: Brightness.dark),
+      isNot(first));
+  });
+
+  testWidgets('read news loses its tint and shows read state', (tester) async {
+    final post = Post(id: 'test:read', channelUsername: 'news',
+      channelTitle: 'اخبار', title: 'تیتر', content: 'متن',
+      sourceUrl: 'https://example.com');
+    Widget frame(bool read) => MaterialApp(theme: AppTheme.light,
+      home: Scaffold(body: PostCard(post: post, isBookmarked: false, isRead: read)));
+    await tester.pumpWidget(frame(false));
+    expect(find.text('جدید'), findsOneWidget);
+    final unreadColor = tester.widget<Card>(find.byType(Card)).color;
+    await tester.pumpWidget(frame(true));
+    await tester.pumpAndSettle();
+    expect(find.text('جدید'), findsNothing);
+    expect(find.text('خوانده شده'), findsOneWidget);
+    expect(tester.widget<Card>(find.byType(Card)).color, isNot(unreadColor));
+    expect(tester.takeException(), isNull);
+  });
+
 }

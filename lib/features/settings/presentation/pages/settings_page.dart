@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../telegram/presentation/proxy_settings_page.dart';
+import '../../../feed/presentation/pages/topic_folders_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -81,6 +82,13 @@ class SettingsPage extends StatelessWidget {
             Text('فیلتر خبرها', style: AppTypography.ui.copyWith(fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary)),
             const SizedBox(height: 10),
             Card(child: Column(children: [
+              ListTile(leading: const Icon(Icons.folder_outlined),
+                title: const Text('پوشه‌های موضوعی'),
+                subtitle: const Text('مدیریت دسته‌بندی‌های جست‌وجو'),
+                trailing: const Icon(Icons.chevron_left),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const TopicFoldersPage()))),
+              const Divider(height: 1),
               SwitchListTile.adaptive(title: const Text('جمع‌کردن خبرهای تکراری'), subtitle: const Text('فقط متن بلند یکسان از کانال‌های مختلف'), value: settings.collapseDuplicates, onChanged: settings.setCollapseDuplicates),
               const Divider(height: 1),
               ListTile(leading: const Icon(Icons.filter_alt_outlined), title: const Text('کلمات و هشتگ‌های بی‌صدا'), subtitle: Text(settings.mutedKeywords.isEmpty ? 'هیچ فیلتری تنظیم نشده' : settings.mutedKeywords.join('، ')), onTap: () async {
@@ -110,7 +118,7 @@ class SettingsPage extends StatelessWidget {
               const ListTile(
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('TelePulse'),
-                subtitle: Text('نسخه ۲.۰؛ اتصال مستقیم به تلگرام'),
+                subtitle: Text('نسخه ۲.۰.۱؛ اتصال مستقیم به تلگرام'),
               ),
               const Divider(height: 1),
               ListTile(

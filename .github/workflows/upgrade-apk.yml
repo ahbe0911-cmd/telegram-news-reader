@@ -1,4 +1,4 @@
-name: Build TelePulse 2.0 candidate APK
+name: Build TelePulse 2.0.1 candidate APK
 
 on:
   push:
@@ -168,7 +168,7 @@ jobs:
           # v1 is optional for minSdk>=24; Android 7+ verifies APKs via v2/v3.
           # Never reject a correctly v2/v3 signed APK solely for missing v1.
           "$BUILD_TOOLS/aapt" dump badging "$APK" | tee apk-badging.txt | grep -E "^package:|^application-label:"
-          grep -Fq "versionName='2.0.0'" apk-badging.txt
+          grep -Fq "versionName='2.0.1'" apk-badging.txt
           grep -Fq "application-label:'TelePulse'" apk-badging.txt
           unzip -Z1 "$APK" > apk-contents.txt
           for arch in armeabi-v7a arm64-v8a x86_64; do
@@ -179,7 +179,7 @@ jobs:
       - name: Upload universal APK and verification
         uses: actions/upload-artifact@v4
         with:
-          name: TelePulse-2.0.0-RC1-Universal-APK
+          name: TelePulse-2.0.1-RC2-Universal-APK
           path: |
             build/app/outputs/flutter-apk/app-release.apk
             signing-verification.txt
@@ -196,12 +196,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$TELEPULSE_SIGNING_MODE" = persistent ]; then
-            TAG="v2.0.0-rc.1"
-            FILE="TelePulse-v2.0.0-RC1-Universal.apk"
+            TAG="v2.0.1-rc.2"
+            FILE="TelePulse-v2.0.1-RC2-Universal.apk"
             PRERELEASE="--prerelease"
           else
-            TAG="v2.0.0-rc.1-install-test"
-            FILE="TelePulse-v2.0.0-RC1-Universal-INSTALL-TEST.apk"
+            TAG="v2.0.1-rc.2-install-test"
+            FILE="TelePulse-v2.0.1-RC2-Universal-INSTALL-TEST.apk"
             PRERELEASE="--prerelease"
           fi
           cp build/app/outputs/flutter-apk/app-release.apk "$FILE"
@@ -210,6 +210,6 @@ jobs:
           else
             gh release create "$TAG" "$FILE" \
               --target "$GITHUB_SHA" $PRERELEASE \
-              --title "TelePulse 2.0.0 RC1 Universal ($TELEPULSE_SIGNING_MODE signing)" \
+              --title "TelePulse 2.0.1 RC2 Universal ($TELEPULSE_SIGNING_MODE signing)" \
               --notes "Universal Android APK with ARMv7, ARM64 and x86_64. Verified v1/v2 signatures and updated icon. If installed from older GitHub Actions APKs, uninstall the old app first. Temporary signing builds are NOT update-compatible; configure a permanent private release keystore for production."
           fi

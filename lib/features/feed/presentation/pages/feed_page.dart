@@ -35,6 +35,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
   final TextEditingController _searchController = TextEditingController();
   final List<Post> _additionalPosts = [];
   String _query = '';
+  bool _searchOpen = false;
   String _topic = 'all';
   bool _loadingMore = false;
   bool _endReached = false;
@@ -149,6 +150,29 @@ class _FeedPageState extends ConsumerState<FeedPage>
     super.dispose();
   }
 
+  void _closeSearch() {
+    FocusScope.of(context).unfocus();
+    _searchController.clear();
+    setState(() {
+      _searchOpen = false;
+      _query = '';
+      _topic = 'all';
+    });
+  }
+
+  Future<void> _markRead(Post post) async {
+    if (AppSettings.instance.readIds.contains(post.id)) return;
+    try {
+      await AppSettings.instance.markRead(post.id);
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('ذخیره وضعیت مطالعه ناموفق بود')),
+        );
+      }
+    }
+  }
+
   Future<void> _refreshFeed() async {
     if (_refreshInFlight || !mounted) return;
     _refreshInFlight = true;
@@ -242,64 +266,87 @@ class _FeedPageState extends ConsumerState<FeedPage>
     final topics = {'all': 'همه', 'urgent': 'فوری', for (final name in settings.topicFolders.keys) 'folder:$name': name, 'saved': 'ذخیره شده', 'videos': 'ویدیوها'};
     return Scaffold(
       appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(9),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppPalette.primary, AppPalette.violet],
+        toolbarHeight: 54,
+        titleSpacing: 12,
+        automaticallyImplyLeading: false,
+        title: _searchOpen
+            ? TextField(
+                controller: _searchController,
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _query = value.trim()),
+                onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                decoration: const InputDecoration(
+                  hintText: 'جست‌وجوی خبرها…',
+                  isDense: true,
+                  filled: false,
+                  contentPadding: EdgeInsets.symmetric(vertical: 8),
+                  border: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  focusedBorder: InputBorder.none,
                 ),
-                borderRadius: BorderRadius.circular(13),
+              )
+            : Row(
+                children: [
+                  Container(
+                    width: 32, height: 32,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [AppPalette.primary, AppPalette.violet],
+                      ),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: const Icon(Icons.newspaper_rounded,
+                      color: Colors.white, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  const Flexible(child: Text('TelePulse',
+                    maxLines: 1, overflow: TextOverflow.ellipsis)),
+                ],
               ),
-              child: const Icon(Icons.newspaper_rounded, color: Colors.white, size: 21),
-            ),
-            const SizedBox(width: 12),
-            const Text('TelePulse'),
-          ],
-        ),
         actions: [
-          IconButton(
-            tooltip: 'به‌روزرسانی خبرها',
-            onPressed: _refreshFeed,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
+          if (_searchOpen) ...[
+            PopupMenuButton<String>(
+              tooltip: 'فیلتر جست‌وجو',
+              icon: Icon(_topic == 'all' ? Icons.tune_rounded : Icons.filter_alt_rounded),
+              onSelected: (value) {
+                if (value == 'manage') {
+                  FocusScope.of(context).unfocus();
+                  Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => const TopicFoldersPage()));
+                } else {
+                  setState(() => _topic = value);
+                }
+              },
+              itemBuilder: (_) => [
+                for (final entry in topics.entries)
+                  CheckedPopupMenuItem(value: entry.key,
+                    checked: _topic == entry.key, child: Text(entry.value)),
+                const PopupMenuDivider(),
+                const PopupMenuItem(value: 'manage', child: Text('مدیریت پوشه‌ها')),
+              ],
+            ),
+            IconButton(tooltip: 'بستن جست‌وجو',
+              onPressed: _closeSearch, icon: const Icon(Icons.close_rounded)),
+          ] else ...[
+            _ConnectionPill(
+              monitor: _connectionMonitor,
+              localPreview: useLocalPreview,
+              refreshing: liveFeed.isLoading,
+              rssShown: feed.asData?.value.posts.any((post) =>
+                post.sourceUrl.startsWith('https://') ||
+                post.sourceUrl.startsWith('http://')) ?? false,
+            ),
+            IconButton(tooltip: 'جست‌وجوی خبرها',
+              onPressed: () => setState(() => _searchOpen = true),
+              icon: const Icon(Icons.search_rounded)),
+            IconButton(tooltip: 'به‌روزرسانی خبرها',
+              onPressed: _refreshFeed, icon: const Icon(Icons.refresh_rounded)),
+          ],
         ],
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 7),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (value) => setState(() => _query = value.trim()),
-              decoration: const InputDecoration(
-                hintText: 'جست‌وجوی خبرها…',
-                isDense: true,
-                prefixIcon: Icon(Icons.search_rounded),
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            child: Row(children: [
-              for (final entry in topics.entries) Padding(
-                padding: const EdgeInsetsDirectional.only(end: 7),
-                child: ChoiceChip(label: Text(entry.value), selected: _topic == entry.key,
-                  onSelected: (_) => setState(() => _topic = entry.key)),
-              ),
-              ActionChip(avatar: const Icon(Icons.create_new_folder_outlined, size: 18),
-                label: const Text('پوشه‌ها'), onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const TopicFoldersPage()))),
-            ]),
-          ),
-          _ConnectionPill(
-            monitor: ref.watch(telegramTdlibServiceProvider).connectionHealth,
-            localPreview: useLocalPreview,
-            refreshing: liveFeed.isLoading,
-            rssShown: feed.asData?.value.posts.any((post) =>
-              post.sourceUrl.startsWith('https://') || post.sourceUrl.startsWith('http://')) ?? false,
-          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshFeed,
@@ -353,7 +400,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
 
                   return ListView.separated(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),
+                    padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
                     itemCount: filtered.length + (showFooter ? 1 : 0),
                     separatorBuilder: (_, _) => SizedBox(
                       height: AppSettings.instance.compactCards ? 9 : 16),
@@ -404,13 +451,14 @@ class _FeedPageState extends ConsumerState<FeedPage>
                           if (direction == DismissDirection.endToStart) {
                             if (!savedIds.contains(post.id)) await _toggleBookmark(context, post, false);
                           } else {
-                            await settings.markRead(post.id);
+                            await _markRead(post);
                           }
                           return false;
                         },
                         child: PostCard(
                         key: ValueKey(post.id),
                         isRead: settings.readIds.contains(post.id),
+                        onRead: () => unawaited(_markRead(post)),
                         post: post,
                         isBookmarked: savedIds.contains(post.id),
                         onBookmark: () => _toggleBookmark(
@@ -629,17 +677,23 @@ class _ConnectionPill extends StatelessWidget {
         ? (refreshing ? 'خبرهای محلی؛ در حال همگام‌سازی' : 'خبرهای محلی؛ اتصال ناموفق')
         : rssShown ? 'خبرهای دریافتی از RSS'
         : connected ? 'متصل به تلگرام' : 'در حال بازیابی اتصال';
-      return Align(alignment: AlignmentDirectional.centerStart,
-        child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 6),
-          child: Chip(
-            avatar: Icon(localPreview ? Icons.storage_rounded
-              : rssShown ? Icons.rss_feed_rounded
-              : connected ? Icons.cloud_done_outlined : Icons.sync_rounded,
-              size: 16, color: colors.primary),
-            label: Text(label),
-            visualDensity: VisualDensity.compact,
-            padding: EdgeInsets.zero,
-          )));
+      return Tooltip(
+        message: label,
+        child: Semantics(
+          label: label,
+          child: SizedBox(
+            width: 28,
+            child: Center(child: Icon(
+              localPreview ? Icons.storage_rounded
+                : rssShown ? Icons.rss_feed_rounded
+                : connected ? Icons.cloud_done_outlined : Icons.sync_rounded,
+              size: 19,
+              color: connected && !localPreview && !rssShown
+                ? colors.primary : colors.onSurfaceVariant,
+            )),
+          ),
+        ),
+      );
     },
   );
 }
