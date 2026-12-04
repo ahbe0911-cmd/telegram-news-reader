@@ -1,3 +1,4 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 
 import '../../bookmarks/presentation/pages/bookmarks_page.dart';
@@ -34,7 +35,13 @@ class _MainShellState extends State<MainShell> {
           const SettingsPage(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: SafeArea(top: false, child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 8),
+        child: ClipRRect(borderRadius: BorderRadius.circular(26),
+          child: BackdropFilter(filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: NavigationBar(
+        backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: 0.94),
+        elevation: 0,
         selectedIndex: _selectedIndex,
         onDestinationSelected: (index) {
           setState(() => _selectedIndex = index);
@@ -61,7 +68,7 @@ class _MainShellState extends State<MainShell> {
             label: 'تنظیمات',
           ),
         ],
-      ),
+      ))))),
     );
   }
 }

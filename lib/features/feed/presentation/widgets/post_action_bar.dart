@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../../../core/theme/app_theme.dart';
 
 class PostActionBar extends StatelessWidget {
   const PostActionBar({required this.isBookmarked, required this.expanded,
@@ -25,12 +24,12 @@ class PostActionBar extends StatelessWidget {
             tooltip: isBookmarked ? 'حذف نشانک' : 'ذخیره خبر',
             onPressed: onBookmark,
             icon: Icon(isBookmarked ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
-              size: 22, color: isBookmarked ? AppPalette.coral : AppPalette.muted),
+              size: 22, color: isBookmarked ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant),
           ),
           if (onDownload != null)
             IconButton(visualDensity: VisualDensity.compact,
               tooltip: 'دانلود همه رسانه‌ها', onPressed: onDownload,
-              icon: const Icon(Icons.download_rounded, color: AppPalette.primary)),
+              icon: Icon(Icons.download_rounded, color: Theme.of(context).colorScheme.primary)),
           if (onOpenSource != null)
             IconButton(visualDensity: VisualDensity.compact,
               tooltip: 'نمایش منبع در برنامه', onPressed: onOpenSource,

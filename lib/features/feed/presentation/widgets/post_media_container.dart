@@ -363,7 +363,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       return SizedBox(
         width: 290,
         child: Material(
-          color: const Color(0xFFEAEFFF),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -439,7 +439,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       );
     }
     return Material(
-      color: const Color(0xFFF0F3FF),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),

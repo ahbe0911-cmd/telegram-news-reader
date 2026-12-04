@@ -91,7 +91,7 @@ class _WordContent extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.surface,
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
@@ -133,7 +133,7 @@ class _WorkbookContent extends StatelessWidget {
       child: Column(
         children: [
           Material(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             child: TabBar(
               isScrollable: true,
               tabAlignment: TabAlignment.start,
@@ -187,8 +187,8 @@ class _SheetTable extends StatelessWidget {
                     height: 46,
                     decoration: BoxDecoration(
                       color: index.isEven
-                          ? Colors.white
-                          : const Color(0xFFF1F6FC),
+                          ? Theme.of(context).colorScheme.surface
+                          : Theme.of(context).colorScheme.surfaceContainerHighest,
                       border: const Border(
                         bottom: BorderSide(color: AppPalette.outline),
                       ),

@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 abstract final class AppPalette {
-  static const primary = Color(0xFF196DB8);
+  static const primary = Color(0xFF2563EB);
   static const violet = Color(0xFF7161D4);
   static const coral = Color(0xFF479DDD);
   static const mint = Color(0xFF0DAFA9);
-  static const ink = Color(0xFF17233B);
+  static const ink = Color(0xFF111827);
   static const muted = Color(0xFF65758D);
-  static const background = Color(0xFFF2F8FC);
-  static const outline = Color(0xFFE0EDF4);
+  static const background = Color(0xFFF7F8FA);
+  static const outline = Color(0xFFE5E7EB);
 }
 
 /// Use named editorial styles rather than changing widget chrome fonts.
@@ -21,40 +21,55 @@ abstract final class AppTypography {
   static const newsHeadline = TextStyle(
     fontFamily: titr, fontFamilyFallback: [vazir],
     fontSize: 23, fontWeight: FontWeight.w700,
-    height: 1.5, color: AppPalette.ink,
+    height: 1.5,
+
   );
   static const newsBody = TextStyle(
     fontFamily: rooznameh, fontFamilyFallback: [vazir],
-    fontSize: 20, height: 1.85, color: AppPalette.ink,
+    fontSize: 20, height: 1.85,
+
   );
   static const secondary = TextStyle(
     fontFamily: nazanin, fontFamilyFallback: [vazir],
-    fontSize: 16, height: 1.5, color: AppPalette.muted,
+    fontSize: 16, height: 1.5
+
   );
   static const ui = TextStyle(
     fontFamily: vazir, fontSize: 14,
-    height: 1.5, color: AppPalette.ink,
+    height: 1.5
+
   );
 }
 
 abstract final class AppTheme {
-  static ThemeData get light {
+  static ThemeData get light => _build(false, false);
+  static ThemeData dark({bool amoled = false}) => _build(true, amoled);
+
+  static ThemeData _build(bool dark, bool amoled) {
+    final background = dark
+        ? (amoled ? Colors.black : const Color(0xFF0B0F19))
+        : AppPalette.background;
+    final card = dark
+        ? (amoled ? const Color(0xFF0B0F19) : const Color(0xFF151B2B))
+        : Colors.white;
     final scheme = ColorScheme.fromSeed(
-      seedColor: AppPalette.primary,
-      brightness: Brightness.light,
-      surface: Colors.white,
+      seedColor: dark ? const Color(0xFF38BDF8) : AppPalette.primary,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      surface: card,
     ).copyWith(
-      primary: AppPalette.primary,
-      onPrimary: Colors.white,
-      secondary: AppPalette.mint,
-      tertiary: AppPalette.coral,
-      onSurface: AppPalette.ink,
-      onSurfaceVariant: AppPalette.muted,
-      outline: AppPalette.outline,
-      surfaceContainerHighest: const Color(0xFFE9EDF7),
+      primary: dark ? const Color(0xFF38BDF8) : AppPalette.primary,
+      onPrimary: dark ? const Color(0xFF082F49) : Colors.white,
+      secondary: dark ? const Color(0xFF5EEAD4) : AppPalette.mint,
+      tertiary: dark ? const Color(0xFF93C5FD) : AppPalette.coral,
+      onSurface: dark ? const Color(0xFFF1F5F9) : AppPalette.ink,
+      onSurfaceVariant: dark ? const Color(0xFFB6C2D3) : AppPalette.muted,
+      outline: dark ? const Color(0xFF354155) : AppPalette.outline,
+      surfaceContainerLow: card,
+      surfaceContainer: card,
+      surfaceContainerHighest: dark ? const Color(0xFF263145) : const Color(0xFFE9EDF7),
     );
     const ui = AppTypography.ui;
-    final type = Typography.material2021().black.copyWith(
+    final type = (dark ? Typography.material2021().white : Typography.material2021().black).copyWith(
       displayLarge: AppTypography.newsHeadline.copyWith(fontSize: 34),
       displayMedium: AppTypography.newsHeadline.copyWith(fontSize: 30),
       displaySmall: AppTypography.newsHeadline.copyWith(fontSize: 27),
@@ -70,52 +85,53 @@ abstract final class AppTheme {
       labelLarge: ui.copyWith(fontWeight: FontWeight.w700),
       labelMedium: ui.copyWith(fontSize: 12, fontWeight: FontWeight.w600),
       labelSmall: AppTypography.secondary.copyWith(fontSize: 14),
-    );
+    ).apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: AppPalette.background,
+      scaffoldBackgroundColor: background,
       fontFamily: AppTypography.vazir,
       fontFamilyFallback: const [AppTypography.nazanin, 'sans-serif'],
       textTheme: type,
       primaryTextTheme: type,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppPalette.background,
+      appBarTheme: AppBarTheme(
+        backgroundColor: background,
         surfaceTintColor: Colors.transparent,
-        foregroundColor: AppPalette.ink,
+        foregroundColor: scheme.onSurface,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: AppTypography.vazir, fontSize: 20,
-          fontWeight: FontWeight.w800, color: AppPalette.ink,
+          fontWeight: FontWeight.w800, color: scheme.onSurface,
+
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: Colors.white,
+        backgroundColor: card,
         surfaceTintColor: Colors.transparent,
-        elevation: 3,
+        elevation: 0,
         height: 66,
-        indicatorColor: const Color(0xFFDDF4F8),
+        indicatorColor: scheme.primary.withValues(alpha: 0.13),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return ui.copyWith(
             fontSize: 11,
-            color: selected ? AppPalette.primary : AppPalette.muted,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
             fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
-            color: selected ? AppPalette.primary : AppPalette.muted,
+            color: selected ? scheme.primary : scheme.onSurfaceVariant,
             size: selected ? 25 : 23,
           );
         }),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
-        hintStyle: ui.copyWith(color: AppPalette.muted),
+        fillColor: card,
+        hintStyle: ui.copyWith(color: scheme.onSurfaceVariant),
         contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
@@ -123,17 +139,17 @@ abstract final class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
-          borderSide: const BorderSide(color: AppPalette.outline),
+          borderSide: BorderSide(color: scheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(17),
-          borderSide: const BorderSide(color: AppPalette.primary, width: 1.7),
+          borderSide: BorderSide(color: scheme.primary, width: 1.7),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppPalette.primary,
-          foregroundColor: Colors.white,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
           minimumSize: const Size(0, 48),
           textStyle: ui.copyWith(fontWeight: FontWeight.w700),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -147,29 +163,28 @@ abstract final class AppTheme {
         ),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
-        shadowColor: AppPalette.primary.withValues(alpha: 0.12),
-        elevation: 3,
+        color: card,
+        elevation: 0,
         margin: EdgeInsets.zero,
         clipBehavior: Clip.antiAlias,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(23),
-          side: const BorderSide(color: AppPalette.outline),
+          side: BorderSide(color: scheme.outline),
         ),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? Colors.white : AppPalette.muted,
+              ? scheme.onPrimary : scheme.onSurfaceVariant,
         ),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppPalette.mint : const Color(0xFFD8DCE8),
+              ? scheme.primary : scheme.surfaceContainerHighest,
         ),
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppPalette.outline, thickness: 1, space: 1,
+      dividerTheme: DividerThemeData(
+        color: scheme.outline, thickness: 1, space: 1,
       ),
     );
   }

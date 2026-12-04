@@ -4,12 +4,14 @@ import 'news_link_text.dart';
 
 class PostBodyText extends StatelessWidget {
   const PostBodyText({required this.text, required this.expanded,
-    required this.scale, required this.padding, this.headline = false, super.key});
+    required this.scale, required this.padding, this.headline = false,
+    this.lineHeight = 1.65, super.key});
   final String text;
   final bool expanded;
   final double scale;
   final EdgeInsetsGeometry padding;
   final bool headline;
+  final double lineHeight;
   @override
   Widget build(BuildContext context) => Padding(
     padding: padding,
@@ -19,7 +21,7 @@ class PostBodyText extends StatelessWidget {
         ? AppTypography.newsHeadline.copyWith(
             fontFamily: AppTypography.titr, fontSize: 19 * scale,
             fontWeight: FontWeight.w700, height: 1.42)
-        : AppTypography.newsBody.copyWith(fontSize: 17 * scale, height: 1.45),
+        : AppTypography.newsBody.copyWith(fontSize: 17 * scale, height: lineHeight),
       maxLines: expanded ? null : (headline ? 3 : 2),
       overflow: expanded ? TextOverflow.clip : TextOverflow.ellipsis,
     ),

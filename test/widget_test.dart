@@ -17,6 +17,15 @@ void main() {
     expect(theme.colorScheme.primary, isNot(Colors.transparent));
   });
 
+  test('dark and AMOLED use distinct accessible surfaces', () {
+    final dark = AppTheme.dark();
+    final amoled = AppTheme.dark(amoled: true);
+    expect(dark.brightness, Brightness.dark);
+    expect(dark.scaffoldBackgroundColor, const Color(0xFF0B0F19));
+    expect(amoled.scaffoldBackgroundColor, Colors.black);
+    expect(dark.colorScheme.primary, const Color(0xFF38BDF8));
+  });
+
   test('editorial and interface fonts map to four distinct families', () {
     expect(AppTypography.newsHeadline.fontFamily, 'Titr');
     expect(AppTypography.newsBody.fontFamily, 'Rooznameh');

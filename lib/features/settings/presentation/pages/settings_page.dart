@@ -16,10 +16,24 @@ class SettingsPage extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
           children: [
             Text('نمایش و مطالعه', style: AppTypography.ui.copyWith(
-              fontSize: 16, fontWeight: FontWeight.w800, color: AppPalette.primary,
+              fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary,
             )),
             const SizedBox(height: 10),
             Card(child: Column(children: [
+              ListTile(
+                leading: const Icon(Icons.palette_outlined),
+                title: const Text('پوسته برنامه'),
+                subtitle: Wrap(spacing: 8, children: [
+                  for (final item in ReaderAppearance.values)
+                    ChoiceChip(label: Text(switch (item) {
+                      ReaderAppearance.light => 'روشن',
+                      ReaderAppearance.dark => 'تاریک',
+                      ReaderAppearance.amoled => 'AMOLED',
+                    }), selected: settings.appearance == item,
+                    onSelected: (selected) { if (selected) settings.setAppearance(item); }),
+                ]),
+              ),
+              const Divider(height: 1),
               SwitchListTile.adaptive(
                 secondary: const Icon(Icons.view_agenda_outlined, color: AppPalette.primary),
                 title: const Text('کارت‌های جمع‌وجور'),
@@ -51,10 +65,20 @@ class SettingsPage extends StatelessWidget {
                 ),
                 trailing: Text('${(settings.newsTextScale * 100).round()}٪'),
               ),
+              const Divider(height: 1),
+              ListTile(title: const Text('فاصله خطوط'),
+                subtitle: Slider(value: settings.newsLineHeight, min: 1.35, max: 2.1,
+                  divisions: 15, onChanged: settings.setLineHeight),
+                trailing: Text(settings.newsLineHeight.toStringAsFixed(2))),
+              const Divider(height: 1),
+              ListTile(title: const Text('سقف حافظه تصاویر (MB)'),
+                subtitle: Slider(value: settings.imageCacheMb.toDouble(), min: 32, max: 128,
+                  divisions: 6, onChanged: (value) => settings.setImageCacheMb(value.round())),
+                trailing: Text('${settings.imageCacheMb}')),
             ])),
             const SizedBox(height: 18),
             Text('اتصال و شبکه', style: AppTypography.ui.copyWith(
-              fontSize: 16, fontWeight: FontWeight.w800, color: AppPalette.primary,
+              fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary,
             )),
             const SizedBox(height: 10),
             Card(child: SwitchListTile.adaptive(
@@ -66,14 +90,14 @@ class SettingsPage extends StatelessWidget {
             )),
             const SizedBox(height: 18),
             Text('برنامه', style: AppTypography.ui.copyWith(
-              fontSize: 16, fontWeight: FontWeight.w800, color: AppPalette.primary,
+              fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary,
             )),
             const SizedBox(height: 10),
             Card(child: Column(children: [
               const ListTile(
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('TelePulse'),
-                subtitle: Text('نسخه ۱.۷.۰؛ اتصال مستقیم به تلگرام'),
+                subtitle: Text('نسخه ۱.۸؛ اتصال مستقیم به تلگرام'),
               ),
               const Divider(height: 1),
               ListTile(

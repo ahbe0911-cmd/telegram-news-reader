@@ -9,10 +9,10 @@ import '../parsers/telegram_rss_parser.dart';
 
 final class TelegramRssRemoteDataSource {
   TelegramRssRemoteDataSource({
-    required Dio dio,
-    required TelegramRssParser parser,
-    required String baseUrl,
-  }) : _dio = dio, _parser = parser, _baseUrl = baseUrl;
+    required this._dio,
+    required this._parser,
+    required this._baseUrl,
+  });
 
   final Dio _dio;
   final TelegramRssParser _parser;

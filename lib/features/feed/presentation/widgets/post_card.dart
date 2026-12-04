@@ -50,15 +50,16 @@ class _PostCardState extends State<PostCard> {
     final hero = images.isNotEmpty && settings.showImages ? images.first : null;
     final remaining = post.attachments.where((a) => a != hero).toList();
     final p = settings.compactCards ? 12.0 : 17.0;
-    final accent = ChannelAccent.forSource(post.channelUsername);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final accent = ChannelAccent.forSource(post.channelUsername, brightness: theme.brightness);
 
     return Card(
-      elevation: settings.compactCards ? 2 : 3,
-      shadowColor: accent.withValues(alpha: 0.16),
-      color: ChannelAccent.tint(post.channelUsername),
+      elevation: 0,
+      color: colors.surfaceContainerLow,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(15),
-        side: BorderSide(color: accent.withValues(alpha: 0.22)),
+        side: BorderSide(color: colors.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -78,7 +79,7 @@ class _PostCardState extends State<PostCard> {
                 padding: p, localPaths: widget.localMediaPaths),
             if (body.isNotEmpty)
               PostBodyText(text: body, expanded: _expanded,
-                scale: settings.newsTextScale,
+                scale: settings.newsTextScale, lineHeight: settings.newsLineHeight,
                 padding: EdgeInsetsDirectional.fromSTEB(p, 7, p, 7)),
             if (remaining.isNotEmpty)
               PostMediaContainer(attachments: remaining, padding: p,

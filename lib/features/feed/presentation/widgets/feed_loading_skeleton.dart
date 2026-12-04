@@ -8,8 +8,8 @@ class FeedLoadingSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Shimmer.fromColors(
-    baseColor: const Color(0xFFDDE4F7),
-    highlightColor: Colors.white,
+    baseColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+    highlightColor: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.24),
     child: ListView.separated(
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(12, 2, 12, 10),

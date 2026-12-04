@@ -18,7 +18,7 @@ class PostHeader extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: accent,
                     borderRadius: BorderRadius.circular(10)),
-                  child: const Icon(Icons.newspaper_rounded, color: Colors.white, size: 18),
+                  child: Icon(Icons.newspaper_rounded, color: accent.computeLuminance() > 0.45 ? Colors.black : Colors.white, size: 18),
                 ),
                 const SizedBox(width: 8),
                 Expanded(child: Column(
@@ -34,7 +34,7 @@ class PostHeader extends StatelessWidget {
                       textDirection: post.channelUsername.startsWith('chat_')
                         ? TextDirection.rtl : TextDirection.ltr,
                       maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: AppTypography.secondary.copyWith(fontSize: 12)),
+                      style: AppTypography.secondary.copyWith(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
                   ])),
                 if (post.sortTimestamp != null)
                   Column(
@@ -45,7 +45,7 @@ class PostHeader extends StatelessWidget {
                         PersianNewsDate.relative(post.sortTimestamp!),
                         textAlign: TextAlign.left,
                         textDirection: TextDirection.rtl,
-                        style: AppTypography.secondary.copyWith(fontSize: 12),
+                        style: AppTypography.secondary.copyWith(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -55,7 +55,7 @@ class PostHeader extends StatelessWidget {
                         style: AppTypography.secondary.copyWith(
                           fontFamily: AppTypography.nazanin,
                           fontSize: 13,
-                          color: AppPalette.muted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
