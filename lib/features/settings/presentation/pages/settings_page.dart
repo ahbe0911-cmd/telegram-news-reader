@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../telegram/presentation/proxy_settings_page.dart';
 
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
@@ -92,6 +93,7 @@ class SettingsPage extends StatelessWidget {
               fontSize: 16, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.primary,
             )),
             const SizedBox(height: 10),
+            Card(child: ListTile(leading: const Icon(Icons.shield_outlined), title: const Text('پروکسی تلگرام'), subtitle: const Text('اتصال مستقیم، MTProto و SOCKS5'), trailing: const Icon(Icons.chevron_left), onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProxySettingsPage())))),
             Card(child: SwitchListTile.adaptive(
               secondary: const Icon(Icons.rss_feed_rounded),
               title: const Text('مسیر جایگزین RSS'),

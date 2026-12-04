@@ -47,6 +47,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
   Timer? _periodicRefresh;
   Timer? _updateDebounce;
   DateTime? _lastAutomaticRefresh;
+  late final ConnectionHealthMonitor _connectionMonitor;
 
   @override
   void initState() {
@@ -55,7 +56,16 @@ class _FeedPageState extends ConsumerState<FeedPage>
     WidgetsBinding.instance.addObserver(this);
     _chatChanges = ref.read(telegramTdlibServiceProvider)
         .changedChatIds.listen(_onTelegramChatChanged);
+    _connectionMonitor = ref.read(telegramTdlibServiceProvider).connectionHealth;
+    _connectionMonitor.addListener(_onConnectionChanged);
     _configurePolling();
+  }
+
+  void _onConnectionChanged() {
+    if (_connectionMonitor.value != TelegramConnectionState.connected || !mounted || !_foreground || !widget.isActive) return;
+    _lastAutomaticRefresh = null;
+    _updateDebounce?.cancel();
+    _updateDebounce = Timer(const Duration(milliseconds: 800), () => unawaited(_autoRefresh()));
   }
 
   void _handleSettingsChange() {
@@ -133,6 +143,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
     _updateDebounce?.cancel();
     unawaited(_chatChanges?.cancel());
     WidgetsBinding.instance.removeObserver(this);
+    _connectionMonitor.removeListener(_onConnectionChanged);
     AppSettings.instance.removeListener(_handleSettingsChange);
     _searchController.dispose();
     super.dispose();
