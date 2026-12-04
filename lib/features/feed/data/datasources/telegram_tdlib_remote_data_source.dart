@@ -50,6 +50,27 @@ final class TelegramTdlibRemoteDataSource {
     }
   }
 
+  /// Read the existing encrypted TDLib database without a network request.
+  /// Unknown chat IDs cannot be resolved offline; the live feed handles them.
+  Future<List<Post>> fetchCachedChannel(TelegramChannel channel) async {
+    final chatId = channel.chatId;
+    if (chatId == null || !telegram.isAuthorized) return const [];
+    final history = await telegram.getChatHistory(
+      chatId: chatId,
+      limit: 30,
+      onlyLocal: true,
+    );
+    final rawMessages = history['messages'];
+    if (rawMessages is! List) return const [];
+    return rawMessages.whereType<Map>().map((message) => _parseMessage(
+      Map<String, dynamic>.from(message),
+      chatId: chatId,
+      channelUsername: channel.username,
+      channelTitle: channel.title,
+    )).where((post) => post.content.isNotEmpty || post.hasMedia)
+        .toList(growable: false);
+  }
+
   Post _parseMessage(
     Map<String, dynamic> message, {
     required int chatId,

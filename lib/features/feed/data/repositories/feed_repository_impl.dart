@@ -11,7 +11,7 @@ final class FeedRepositoryImpl implements FeedRepository {
   FeedRepositoryImpl({
     TelegramTdlibRemoteDataSource? remoteDataSource,
     Future<List<Post>> Function(TelegramChannel)? fetchChannel,
-    int maxConcurrentChannels = 3,
+    int maxConcurrentChannels = 4,
   })  : assert(remoteDataSource != null || fetchChannel != null),
         assert(maxConcurrentChannels > 0),
         _fetchChannel = fetchChannel ?? remoteDataSource!.fetchChannel,
@@ -80,7 +80,7 @@ final class FeedRepositoryImpl implements FeedRepository {
       return;
     }
 
-    // At most three channel pipelines overlap. Each TDLib request carries
+    // At most four channel pipelines overlap by default. Each TDLib request carries
     // its own @extra ID, so responses are correlated without blocking the
     // receive loop. A small fixed pool avoids request floods on weak phones.
     final results = List<_ChannelFetchResult?>.filled(channels.length, null);

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:xml/xml.dart';
 
 import '../../../../core/errors/app_exception.dart';
@@ -8,10 +9,10 @@ import '../parsers/telegram_rss_parser.dart';
 
 final class TelegramRssRemoteDataSource {
   TelegramRssRemoteDataSource({
-    required this._dio,
-    required this._parser,
-    required this._baseUrl,
-  });
+    required Dio dio,
+    required TelegramRssParser parser,
+    required String baseUrl,
+  }) : _dio = dio, _parser = parser, _baseUrl = baseUrl;
 
   final Dio _dio;
   final TelegramRssParser _parser;
@@ -37,11 +38,12 @@ final class TelegramRssRemoteDataSource {
       final body = response.data;
       if (body == null || body.trim().isEmpty) return const [];
 
-      return _parser.parse(
-        body,
+      return await compute(_parseRss, (
+        parser: _parser,
+        source: body,
         channel: channel,
-        feedUri: feedUri,
-      );
+        uri: feedUri,
+      ));
     } on DioException catch (error) {
       throw FeedSourceException(
         channelUsername: channel.username,
@@ -107,3 +109,14 @@ final class TelegramRssRemoteDataSource {
     }
   }
 }
+
+List<Post> _parseRss(({
+  TelegramRssParser parser,
+  String source,
+  TelegramChannel channel,
+  Uri uri,
+}) input) => input.parser.parse(
+  input.source,
+  channel: input.channel,
+  feedUri: input.uri,
+);

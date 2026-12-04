@@ -19,6 +19,7 @@ import '../../features/feed/data/repositories/feed_repository_impl.dart';
 import '../../features/feed/domain/entities/feed_page.dart';
 import '../../features/feed/domain/entities/post.dart';
 import '../../features/feed/domain/repositories/feed_repository.dart';
+import '../../features/feed/domain/utils/post_ordering.dart';
 import '../config/app_config.dart';
 
 part 'providers.g.dart';
@@ -94,6 +95,37 @@ Stream<List<Bookmark>> savedBookmarks(Ref ref) async* {
 Stream<List<TelegramChannel>> telegramChannels(Ref ref) async* {
   final repository = await ref.watch(channelRepositoryProvider.future);
   yield* repository.watchAll();
+}
+
+/// A short-lived preview from the authenticated TDLib database, independent
+/// of the network request. Never create an unencrypted second database.
+@riverpod
+Future<FeedPage> cachedFeedPage(Ref ref) async {
+  final source = ref.watch(telegramTdlibRemoteDataSourceProvider);
+  final channels = (await ref.watch(telegramChannelsProvider.future))
+      .where((channel) => channel.enabled && channel.chatId != null)
+      .toList(growable: false);
+  final posts = <String, Post>{};
+  var cursor = 0;
+  Future<void> worker() async {
+    while (cursor < channels.length) {
+      final channel = channels[cursor++];
+      try {
+        final cached = await source.fetchCachedChannel(channel);
+        for (final post in cached) {
+          posts[post.id] = post;
+        }
+      } catch (_) {
+        // Missing local history is normal; the live feed is independent.
+      }
+    }
+  }
+  await Future.wait(List.generate(channels.length.clamp(0, 4).toInt(),
+      (_) => worker()));
+  final ordered = posts.values.toList()..sort(comparePostsNewestFirst);
+  final preview = ordered.take(AppConfig.feedPageSize).toList();
+  return FeedPage(posts: preview, offset: 0, nextOffset: preview.length,
+      hasMore: false, fetchedAt: null, isStale: true);
 }
 
 @Riverpod(keepAlive: true)

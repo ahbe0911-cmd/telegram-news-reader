@@ -87,6 +87,23 @@ void main() {
     expect(second.hasMore, isFalse);
   });
 
+  test('default channel concurrency is bounded at four', () async {
+    final channels = List.generate(8, (index) =>
+        TelegramChannel(username: 'news_channel_$index'));
+    var active = 0;
+    var peak = 0;
+    final repository = FeedRepositoryImpl(fetchChannel: (channel) async {
+      active++;
+      if (active > peak) peak = active;
+      await Future<void>.delayed(const Duration(milliseconds: 15));
+      active--;
+      return const [];
+    });
+    await repository.getPage(channels: channels, offset: 0, pageSize: 20);
+    expect(peak, 4);
+    expect(active, 0);
+  });
+
   test('failure in one channel does not hide healthy channel headlines', () async {
     final channels = [
       TelegramChannel(username: 'channel_success'),

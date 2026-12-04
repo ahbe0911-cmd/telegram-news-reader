@@ -185,7 +185,12 @@ class _FeedPageState extends ConsumerState<FeedPage>
 
   @override
   Widget build(BuildContext context) {
-    final feed = ref.watch(feedPageProvider());
+    final liveFeed = ref.watch(feedPageProvider());
+    final cachedFeed = ref.watch(cachedFeedPageProvider);
+    final cached = cachedFeed.asData?.value;
+    final useLocalPreview = liveFeed.isLoading && !liveFeed.hasValue &&
+        cached != null && cached.posts.isNotEmpty;
+    final feed = useLocalPreview ? cachedFeed : liveFeed;
     _enabledChatIds = ref.watch(telegramChannelsProvider).when(
       data: (items) => items
           .where((channel) => channel.enabled && channel.chatId != null)
@@ -241,6 +246,11 @@ class _FeedPageState extends ConsumerState<FeedPage>
               ),
             ),
           ),
+          if (useLocalPreview)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              child: Text('خبرهای ذخیره‌شده؛ در حال به‌روزرسانی…'),
+            ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshFeed,
@@ -330,6 +340,7 @@ class _FeedPageState extends ConsumerState<FeedPage>
 
                       final post = filtered[index];
                       return PostCard(
+                        key: ValueKey(post.id),
                         post: post,
                         isBookmarked: savedIds.contains(post.id),
                         onBookmark: () => _toggleBookmark(

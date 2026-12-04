@@ -273,14 +273,17 @@ class TelegramTdlibService {
     required int chatId,
     int limit = 50,
     int fromMessageId = 0,
+    bool onlyLocal = false,
   }) {
     return _request('getChatHistory', {
       'chat_id': chatId,
       'from_message_id': fromMessageId,
       'offset': 0,
       'limit': limit.clamp(1, 100),
-      'only_local': false,
-    }, timeout: const Duration(seconds: 90));
+      'only_local': onlyLocal,
+    }, timeout: onlyLocal
+        ? const Duration(seconds: 3)
+        : const Duration(seconds: 90));
   }
 
   Future<Map<String, dynamic>> getChats({
