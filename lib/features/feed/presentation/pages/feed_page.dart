@@ -221,7 +221,11 @@ class _FeedPageState extends ConsumerState<FeedPage>
     if (_topic == 'saved') {
       final bookmarks = saved.asData?.value;
       if (bookmarks != null) {
-        feed = AsyncData(feed_models.FeedPage(posts: bookmarks.map((b) => b.post).toList(), nextOffset: 0, hasMore: false));
+        feed = AsyncData(feed_models.FeedPage(posts: bookmarks.map((b) => b.post).toList(), offset: 0, nextOffset: 0, hasMore: false, fetchedAt: null));
+      } else if (saved.hasError) {
+        feed = AsyncError(saved.error!, saved.stackTrace ?? StackTrace.current);
+      } else {
+        feed = const AsyncLoading();
       }
     }
     final topics = {'all': 'همه', 'urgent': 'فوری', for (final name in settings.topicFolders.keys) 'folder:$name': name, 'saved': 'ذخیره شده', 'videos': 'ویدیوها'};

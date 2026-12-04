@@ -14,7 +14,7 @@ import '../../../media/presentation/widgets/file_attachment_card.dart';
 import '../../../media/presentation/widgets/open_external_file_button.dart';
 import '../../../media/presentation/widgets/save_to_device_button.dart';
 import '../../../media/presentation/pages/archive_preview_page.dart';
-import '../../../media/presentation/pages/audio_preview_page.dart';
+import '../../../media/presentation/widgets/audio_queue_controller.dart';
 import '../../../media/presentation/pages/image_viewer_page.dart';
 import '../../../media/presentation/pages/local_document_preview_page.dart';
 import '../../../media/presentation/pages/office_document_viewer_page.dart';
@@ -194,7 +194,8 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
           setState(() { _inlineVideo = true; _inlineLocalPath = null; });
           return;
         } else if (_type == PostAttachmentType.audio) {
-          destination = AudioPreviewPage(url: attachment.url, fileName: attachment.fileName);
+          await ref.read(audioQueueProvider).playTrack(_audioTrack());
+          return;
         } else if (_isPdf) {
           destination = PdfViewerPage(url: attachment.url, fileName: attachment.fileName);
         } else {
@@ -212,6 +213,23 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     await _fetch(openAfter: true);
   }
 
+  AudioTrack _audioTrack([String? path]) => AudioTrack(id: widget.attachment.url, title: widget.attachment.fileName ?? 'پیام صوتی', url: widget.attachment.url, localPath: path, mimeType: widget.attachment.mimeType);
+
+  Future<void> _queueAudio() async {
+    if (_busy) return;
+    final queue = ref.read(audioQueueProvider);
+    if (widget.attachment.telegramFileId == null) {
+      queue.enqueue(_audioTrack());
+    } else {
+      await _fetch(openAfter: false);
+      if (!mounted) return;
+      final path = widget.localPath ?? _cachedPath;
+      if (path == null || !await File(path).exists()) return;
+      queue.enqueue(_audioTrack(path));
+    }
+    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('به صف پخش اضافه شد')));
+  }
+
   bool get _isOffice => _kind == FileKind.word || _kind == FileKind.sheet;
   bool get _isPdf => _kind == FileKind.pdf;
 
@@ -226,8 +244,8 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       if (mounted) setState(() { _inlineVideo = true; _inlineLocalPath = path; });
       return;
     } else if (_type == PostAttachmentType.audio) {
-      destination = AudioPreviewPage(localPath: path,
-          fileName: attachment.fileName);
+      if (mounted) await ref.read(audioQueueProvider).playTrack(_audioTrack(path));
+      return;
     } else if (isPdf) {
       destination = PdfViewerPage(
           url: '', localPath: path, fileName: attachment.fileName);
@@ -469,6 +487,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
                       ],
                     ),
                   ),
+                  IconButton(tooltip: 'افزودن به صف پخش', onPressed: _busy ? null : _queueAudio, icon: const Icon(Icons.playlist_add, size: 20)),
                   IconButton(
                     tooltip: 'دانلود فایل صوتی',
                     onPressed: _busy ? null : () => _fetch(openAfter: false),
