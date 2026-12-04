@@ -7,6 +7,7 @@ import '../../../../core/di/providers.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../telegram/telegram_providers.dart';
+import '../../../telegram/data/connection_health_monitor.dart';
 import '../../domain/utils/post_ordering.dart';
 import '../../domain/entities/post.dart';
 import '../../domain/entities/feed_page.dart' as feed_models;
@@ -188,8 +189,11 @@ class _FeedPageState extends ConsumerState<FeedPage>
     final liveFeed = ref.watch(feedPageProvider());
     final cachedFeed = ref.watch(cachedFeedPageProvider);
     final cached = cachedFeed.asData?.value;
-    final useLocalPreview = liveFeed.isLoading && !liveFeed.hasValue &&
-        cached != null && cached.posts.isNotEmpty;
+    final live = liveFeed.asData?.value;
+    final useLocalPreview = cached != null && cached.posts.isNotEmpty &&
+        ((liveFeed.isLoading && !liveFeed.hasValue) ||
+          (liveFeed.hasError && !liveFeed.hasValue) ||
+          (live != null && live.posts.isEmpty && live.hasSourceFailures));
     final feed = useLocalPreview ? cachedFeed : liveFeed;
     _enabledChatIds = ref.watch(telegramChannelsProvider).when(
       data: (items) => items
@@ -246,11 +250,13 @@ class _FeedPageState extends ConsumerState<FeedPage>
               ),
             ),
           ),
-          if (useLocalPreview)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-              child: Text('خبرهای ذخیره‌شده؛ در حال به‌روزرسانی…'),
-            ),
+          _ConnectionPill(
+            monitor: ref.watch(telegramTdlibServiceProvider).connectionHealth,
+            localPreview: useLocalPreview,
+            refreshing: liveFeed.isLoading,
+            rssShown: feed.asData?.value.posts.any((post) =>
+              post.sourceUrl.startsWith('https://') || post.sourceUrl.startsWith('http://')) ?? false,
+          ),
           Expanded(
             child: RefreshIndicator(
               onRefresh: _refreshFeed,
@@ -551,4 +557,37 @@ class _EmptyMessage extends StatelessWidget {
       ],
     );
   }
+}
+
+class _ConnectionPill extends StatelessWidget {
+  const _ConnectionPill({required this.monitor, required this.localPreview,
+    required this.refreshing, required this.rssShown});
+  final ConnectionHealthMonitor monitor;
+  final bool localPreview;
+  final bool refreshing;
+  final bool rssShown;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<TelegramConnectionState>(
+    valueListenable: monitor,
+    builder: (context, state, _) {
+      final colors = Theme.of(context).colorScheme;
+      final connected = state == TelegramConnectionState.connected;
+      final label = localPreview
+        ? (refreshing ? 'خبرهای محلی؛ در حال همگام‌سازی' : 'خبرهای محلی؛ اتصال ناموفق')
+        : rssShown ? 'خبرهای دریافتی از RSS'
+        : connected ? 'متصل به تلگرام' : 'در حال بازیابی اتصال';
+      return Align(alignment: AlignmentDirectional.centerStart,
+        child: Padding(padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 6),
+          child: Chip(
+            avatar: Icon(localPreview ? Icons.storage_rounded
+              : rssShown ? Icons.rss_feed_rounded
+              : connected ? Icons.cloud_done_outlined : Icons.sync_rounded,
+              size: 16, color: colors.primary),
+            label: Text(label),
+            visualDensity: VisualDensity.compact,
+            padding: EdgeInsets.zero,
+          )));
+    },
+  );
 }

@@ -9,12 +9,14 @@ class AppSettings extends ChangeNotifier {
   bool showImages = true;
   bool compactCards = true;
   bool dataSaver = false;
+  bool rssFallbackEnabled = false;
   double newsTextScale = 1.0;
 
   Future<void> load() async {
     showImages = await _prefs.getBool('display_images') ?? true;
     compactCards = await _prefs.getBool('compact_cards') ?? true;
     dataSaver = await _prefs.getBool('data_saver') ?? false;
+    rssFallbackEnabled = await _prefs.getBool('rss_fallback') ?? false;
     newsTextScale = (await _prefs.getDouble('news_text_scale') ?? 1.0).clamp(0.85, 1.35).toDouble();
     notifyListeners();
   }
@@ -29,6 +31,11 @@ class AppSettings extends ChangeNotifier {
   Future<void> setDataSaver(bool value) async {
     dataSaver = value; notifyListeners();
     await _prefs.setBool('data_saver', value);
+  }
+  Future<void> setRssFallback(bool value) async {
+    rssFallbackEnabled = value;
+    notifyListeners();
+    await _prefs.setBool('rss_fallback', value);
   }
   Future<void> setTextScale(double value) async {
     newsTextScale = value.clamp(0.85, 1.35).toDouble(); notifyListeners();

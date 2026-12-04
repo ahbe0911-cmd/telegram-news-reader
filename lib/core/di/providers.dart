@@ -14,7 +14,12 @@ import '../../features/channels/data/repositories/channel_repository_impl.dart';
 import '../../features/channels/domain/entities/telegram_channel.dart';
 import '../../features/channels/domain/repositories/channel_repository.dart';
 import '../../features/feed/data/datasources/telegram_tdlib_remote_data_source.dart';
+import '../../features/feed/data/datasources/telegram_rss_remote_data_source.dart';
+import '../../features/feed/data/datasources/hybrid_feed_data_source.dart';
+import '../../features/feed/data/parsers/telegram_rss_parser.dart';
+import '../settings/app_settings.dart';
 import '../../features/telegram/telegram_providers.dart';
+import '../../features/telegram/data/connection_health_monitor.dart';
 import '../../features/feed/data/repositories/feed_repository_impl.dart';
 import '../../features/feed/domain/entities/feed_page.dart';
 import '../../features/feed/domain/entities/post.dart';
@@ -52,9 +57,18 @@ TelegramTdlibRemoteDataSource telegramTdlibRemoteDataSource(Ref ref) {
 
 @Riverpod(keepAlive: true)
 FeedRepository feedRepository(Ref ref) {
-  return FeedRepositoryImpl(
-    remoteDataSource: ref.watch(telegramTdlibRemoteDataSourceProvider),
+  final telegram = ref.watch(telegramTdlibServiceProvider);
+  final native = ref.watch(telegramTdlibRemoteDataSourceProvider);
+  final rss = TelegramRssRemoteDataSource(dio: ref.watch(dioClientProvider),
+      parser: TelegramRssParser(), baseUrl: AppConfig.rssHubBaseUrl);
+  final source = HybridFeedDataSource(
+    fetchNative: native.fetchChannel,
+    fetchRss: rss.fetchChannel,
+    allowRss: () => AppSettings.instance.rssFallbackEnabled && telegram.isAuthorized,
+    waitForConnection: telegram.connectionHealth.waitForConnection,
+    isConnected: () => telegram.connectionHealth.value == TelegramConnectionState.connected,
   );
+  return FeedRepositoryImpl(fetchChannel: source.fetchChannel);
 }
 
 @Riverpod(keepAlive: true)

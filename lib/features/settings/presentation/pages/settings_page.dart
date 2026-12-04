@@ -53,6 +53,18 @@ class SettingsPage extends StatelessWidget {
               ),
             ])),
             const SizedBox(height: 18),
+            Text('اتصال و شبکه', style: AppTypography.ui.copyWith(
+              fontSize: 16, fontWeight: FontWeight.w800, color: AppPalette.primary,
+            )),
+            const SizedBox(height: 10),
+            Card(child: SwitchListTile.adaptive(
+              secondary: const Icon(Icons.rss_feed_rounded),
+              title: const Text('مسیر جایگزین RSS'),
+              subtitle: const Text('در اتصال کند، فقط نام کاربری کانال‌های عمومی به RSSHub ارسال شود. برای کانال خصوصی استفاده نمی‌شود.'),
+              value: settings.rssFallbackEnabled,
+              onChanged: settings.setRssFallback,
+            )),
+            const SizedBox(height: 18),
             Text('برنامه', style: AppTypography.ui.copyWith(
               fontSize: 16, fontWeight: FontWeight.w800, color: AppPalette.primary,
             )),

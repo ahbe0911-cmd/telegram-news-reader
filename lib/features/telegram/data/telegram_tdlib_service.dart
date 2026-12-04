@@ -8,6 +8,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:handy_tdlib_next/handy_tdlib_next.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'connection_health_monitor.dart';
+
 enum TelegramAuthStage {
   checking,
   needsApiCredentials,
@@ -53,6 +55,7 @@ class TelegramTdlibService {
   static const _databaseKey = 'telegram_tdlib_database_key';
 
   final FlutterSecureStorage _storage;
+  final connectionHealth = ConnectionHealthMonitor();
   final StreamController<TelegramAuthStatus> _statusController =
       StreamController<TelegramAuthStatus>.broadcast();
   // Lightweight change notifications; the existing TDLib worker remains
@@ -546,6 +549,10 @@ class TelegramTdlibService {
 
     // Only signal the UI. TDLib requests remain correlated via @extra above.
     final kind = data['@type'];
+    if (kind == 'updateConnectionState') {
+      final state = data['state'];
+      if (state is Map) connectionHealth.update(state['@type']?.toString());
+    }
     if (kind == 'updateNewMessage' ||
         kind == 'updateMessageEdited' ||
         kind == 'updateMessageContent') {
@@ -818,6 +825,7 @@ class TelegramTdlibService {
   }
 
   Future<void> _stopWorker() async {
+    connectionHealth.reset();
     _authorizationProbeTimer?.cancel();
     _authorizationProbeTimer = null;
 
@@ -864,6 +872,7 @@ class TelegramTdlibService {
     await _stopWorker();
     await _statusController.close();
     await _changedChatIds.close();
+    connectionHealth.dispose();
   }
 }
 

@@ -67,8 +67,8 @@ final class TelegramRssRemoteDataSource {
 
   Uri _buildFeedUri(TelegramChannel channel) {
     final base = Uri.parse(_baseUrl.trim());
-    if (base.scheme != 'https' && base.scheme != 'http') {
-      throw const FormatException('RSSHub base URL must use HTTP or HTTPS.');
+    if (base.scheme != 'https' || base.host.isEmpty || base.userInfo.isNotEmpty) {
+      throw const FormatException('RSSHub base URL must use HTTPS.');
     }
 
     final normalizedPath = base.path.endsWith('/')
