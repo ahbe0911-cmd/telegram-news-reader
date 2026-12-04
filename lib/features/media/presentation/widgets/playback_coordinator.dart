@@ -14,6 +14,11 @@ final class PlaybackCoordinator {
     if (previous != null) unawaited(_pause(previous));
   }
 
+  Future<void> pauseActive() async {
+    final active = _active;
+    if (active != null) await _pause(active);
+  }
+
   void release(VideoPlayerController controller) {
     if (identical(_active, controller)) _active = null;
   }

@@ -26,12 +26,12 @@ void main() {
     expect(dark.colorScheme.primary, const Color(0xFF38BDF8));
   });
 
-  test('editorial and interface fonts map to four distinct families', () {
-    expect(AppTypography.newsHeadline.fontFamily, 'Titr');
-    expect(AppTypography.newsBody.fontFamily, 'Rooznameh');
-    expect(AppTypography.secondary.fontFamily, 'Nazanin');
-    expect(AppTypography.ui.fontFamily, 'Vazir');
-    expect(AppTheme.light.appBarTheme.titleTextStyle?.fontFamily, 'Vazir');
+  test('editorial and interface fonts use Estedad and Vazirmatn', () {
+    expect(AppTypography.newsHeadline.fontFamily, 'Estedad');
+    expect(AppTypography.newsBody.fontFamily, 'Vazirmatn');
+    expect(AppTypography.secondary.fontFamily, 'Vazirmatn');
+    expect(AppTypography.ui.fontFamily, 'Vazirmatn');
+    expect(AppTheme.light.appBarTheme.titleTextStyle?.fontFamily, 'Vazirmatn');
   });
 
   test('channel accent is stable and varies across channel IDs', () {
@@ -53,7 +53,7 @@ void main() {
     expect(viewer, isA<StatefulWidget>());
   });
 
-  testWidgets('news preview is compact and expands when tapped', (tester) async {
+  testWidgets('news preview stays compact when the full news modal opens', (tester) async {
     final post = Post(
       id: 'test:1',
       channelUsername: 'news',
@@ -72,16 +72,22 @@ void main() {
     ));
     final texts = tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).toList();
     expect(texts.length, 2);
-    expect(texts.first.maxLines, 3);
-    expect(texts.first.style.fontFamily, 'Titr');
+    expect(texts.first.maxLines, 2);
+    expect(texts.first.style.fontFamily, 'Estedad');
     expect(texts.first.style.fontSize, inInclusiveRange(18, 20));
-    expect(texts.last.maxLines, 2);
+    expect(texts.last.maxLines, 3);
     expect(find.text('۱۴۰۵/۰۸/۱۷'), findsOneWidget);
     expect(find.text('جدید'), findsOneWidget);
     await tester.tap(find.text('ادامه خبر'));
-    await tester.pump();
-    final expanded = tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).toList();
-    expect(expanded.last.maxLines, isNull);
+    await tester.pumpAndSettle();
+    expect(find.text('متن کامل خبر'), findsOneWidget);
+    expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    expect(tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).any(
+      (text) => text.maxLines == null), isTrue);
+    await tester.tap(find.byTooltip('بستن متن کامل'));
+    await tester.pumpAndSettle();
+    expect(find.byType(DraggableScrollableSheet), findsNothing);
+    expect(tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).last.maxLines, 3);
     expect(opened, 1);
   });
   test('per-post accents are stable and vary by message ID', () {

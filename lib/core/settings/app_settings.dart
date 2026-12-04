@@ -16,7 +16,7 @@ class AppSettings extends ChangeNotifier {
   bool dataSaver = false;
   bool rssFallbackEnabled = false;
   double newsTextScale = 1.0;
-  double newsLineHeight = 1.65;
+  double newsLineHeight = 1.55;
   int imageCacheMb = 64;
   ReaderAppearance appearance = ReaderAppearance.light;
   List<String> mutedKeywords = const [];
@@ -33,7 +33,7 @@ class AppSettings extends ChangeNotifier {
     final storedAppearance = await _prefs.getString('appearance');
     appearance = ReaderAppearance.values.firstWhere(
       (value) => value.name == storedAppearance, orElse: () => ReaderAppearance.light);
-    newsLineHeight = (await _prefs.getDouble('news_line_height') ?? 1.65).clamp(1.35, 2.1).toDouble();
+    newsLineHeight = (await _prefs.getDouble('news_line_height') ?? 1.55).clamp(1.35, 2.1).toDouble();
     imageCacheMb = (await _prefs.getInt('image_cache_mb') ?? 64).clamp(32, 128).toInt();
     mutedKeywords = List.unmodifiable(await _prefs.getStringList('muted_keywords') ?? []);
     collapseDuplicates = await _prefs.getBool('collapse_duplicates') ?? false;
@@ -119,7 +119,7 @@ class AppSettings extends ChangeNotifier {
   }
   Future<void> reset() async {
     showImages = true; compactCards = true; dataSaver = false; newsTextScale = 1.0;
-    appearance = ReaderAppearance.light; newsLineHeight = 1.65; imageCacheMb = 64;
+    appearance = ReaderAppearance.light; newsLineHeight = 1.55; imageCacheMb = 64;
     _applyImageCacheLimit();
     notifyListeners();
     await Future.wait([

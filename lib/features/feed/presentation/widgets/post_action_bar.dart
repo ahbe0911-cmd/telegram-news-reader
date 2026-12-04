@@ -39,7 +39,7 @@ class PostActionBar extends StatelessWidget {
           TextButton.icon(onPressed: onToggleExpanded,
             style: TextButton.styleFrom(visualDensity: VisualDensity.compact,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            icon: Icon(expanded ? Icons.expand_less_rounded : Icons.expand_more_rounded, size: 20),
+            icon: Icon(expanded ? Icons.expand_less_rounded : Icons.open_in_full_rounded, size: 20),
             label: Text(expanded ? 'بستن' : 'ادامه خبر')),
         ]),
       ),

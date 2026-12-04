@@ -13,20 +13,23 @@ abstract final class AppPalette {
 
 /// Use named editorial styles rather than changing widget chrome fonts.
 abstract final class AppTypography {
-  static const titr = 'Titr';
-  static const rooznameh = 'Rooznameh';
-  static const nazanin = 'Nazanin';
-  static const vazir = 'Vazir';
+  static const estedad = 'Estedad';
+  static const vazirmatn = 'Vazirmatn';
+  // Keep the existing semantic aliases so all existing screens migrate.
+  static const titr = estedad;
+  static const rooznameh = vazirmatn;
+  static const nazanin = vazirmatn;
+  static const vazir = vazirmatn;
 
   static const newsHeadline = TextStyle(
     fontFamily: titr, fontFamilyFallback: [vazir],
-    fontSize: 23, fontWeight: FontWeight.w700,
-    height: 1.5,
+    fontSize: 20, fontWeight: FontWeight.w700,
+    height: 1.4,
 
   );
   static const newsBody = TextStyle(
     fontFamily: rooznameh, fontFamilyFallback: [vazir],
-    fontSize: 20, height: 1.85,
+    fontSize: 12, height: 1.45,
 
   );
   static const secondary = TextStyle(
@@ -91,7 +94,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       fontFamily: AppTypography.vazir,
-      fontFamilyFallback: const [AppTypography.nazanin, 'sans-serif'],
+      fontFamilyFallback: const ['sans-serif'],
       textTheme: type,
       primaryTextTheme: type,
       appBarTheme: AppBarTheme(
@@ -102,7 +105,7 @@ abstract final class AppTheme {
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: AppTypography.vazir, fontSize: 20,
-          fontWeight: FontWeight.w800, color: scheme.onSurface,
+          fontWeight: FontWeight.w700, color: scheme.onSurface,
 
         ),
       ),
@@ -117,7 +120,7 @@ abstract final class AppTheme {
           return ui.copyWith(
             fontSize: 11,
             color: selected ? scheme.primary : scheme.onSurfaceVariant,
-            fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {

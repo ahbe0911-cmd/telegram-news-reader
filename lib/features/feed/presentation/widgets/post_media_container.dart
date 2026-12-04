@@ -36,27 +36,32 @@ class PostMediaContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (attachments.isEmpty) return const SizedBox.shrink();
-    if (hero) {
-      final attachment = attachments.first;
-      return _MediaTile(key: ValueKey(attachment.url), attachment: attachment,
-        hero: true, localPath: localPaths[attachment.url]);
-    }
     return Padding(
       padding: EdgeInsetsDirectional.fromSTEB(padding, 4, padding, 5),
-      child: Wrap(spacing: 8, runSpacing: 6, children: [
-        for (final attachment in attachments)
-          _MediaTile(key: ValueKey(attachment.url), attachment: attachment,
-            localPath: localPaths[attachment.url]),
-      ]),
+      child: LayoutBuilder(builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        if (hero) {
+          final attachment = attachments.first;
+          return _MediaTile(key: ValueKey(attachment.url), attachment: attachment,
+            hero: true, width: width, localPath: localPaths[attachment.url]);
+        }
+        return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          for (final attachment in attachments)
+            Padding(padding: const EdgeInsets.only(bottom: 6),
+              child: _MediaTile(key: ValueKey(attachment.url), attachment: attachment,
+                width: width, localPath: localPaths[attachment.url])),
+        ]);
+      }),
     );
   }
 }
 
 class _MediaTile extends ConsumerStatefulWidget {
   const _MediaTile({
-    required this.attachment, this.localPath, this.hero = false, super.key,
+    required this.attachment, required this.width, this.localPath, this.hero = false, super.key,
   });
   final PostAttachment attachment;
+  final double width;
   final String? localPath;
   final bool hero;
   @override
@@ -276,8 +281,8 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
       return VisibilityDetector(key: ObjectKey(this),
         onVisibilityChanged: _onHeroVisibility,
         child: LayoutBuilder(builder: (context, constraints) {
-        // Strict 16:9 frame, capped at 180 logical pixels to avoid tall cards.
-        final width = constraints.maxWidth > 320 ? 320.0 : constraints.maxWidth;
+        // Full card width, with a consistent 16:9 aspect ratio.
+        final width = constraints.maxWidth;
         return Center(child: SizedBox(
           width: width, height: width * 9 / 16,
           child: ClipRRect(
@@ -340,7 +345,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
     }
     if (_type == PostAttachmentType.video) {
       if (_inlineVideo) {
-        return SizedBox(width: 290, child: Column(
+        return SizedBox(width: widget.width, child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             InlineVideoPlayer(key: ValueKey(_inlineLocalPath ?? attachment.url),
@@ -359,7 +364,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
         ));
       }
       return SizedBox(
-        width: 290,
+        width: widget.width,
         child: Material(
           color: AppPalette.ink,
           borderRadius: BorderRadius.circular(14),
@@ -425,7 +430,7 @@ class _MediaTileState extends ConsumerState<_MediaTile> {
 
     if (_type == PostAttachmentType.audio) {
       return SizedBox(
-        width: 290,
+        width: widget.width,
         child: Material(
           color: Theme.of(context).colorScheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(14),

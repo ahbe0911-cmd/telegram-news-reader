@@ -5,7 +5,7 @@ import 'news_link_text.dart';
 class PostBodyText extends StatelessWidget {
   const PostBodyText({required this.text, required this.expanded,
     required this.scale, required this.padding, this.headline = false,
-    this.lineHeight = 1.65, super.key});
+    this.lineHeight = 1.55, super.key});
   final String text;
   final bool expanded;
   final double scale;
@@ -19,10 +19,10 @@ class PostBodyText extends StatelessWidget {
       text: text,
       style: headline
         ? AppTypography.newsHeadline.copyWith(
-            fontFamily: AppTypography.titr, fontSize: 19 * scale,
-            fontWeight: FontWeight.w700, height: 1.42)
-        : AppTypography.newsBody.copyWith(fontSize: 17 * scale, height: lineHeight),
-      maxLines: expanded ? null : (headline ? 3 : 2),
+            fontFamily: AppTypography.titr, fontSize: (expanded ? 20 : 18) * scale,
+            fontWeight: FontWeight.w700, height: 1.4)
+        : AppTypography.newsBody.copyWith(fontSize: (expanded ? 16 : 15) * scale, height: lineHeight),
+      maxLines: expanded ? null : (headline ? 2 : 3),
       overflow: expanded ? TextOverflow.clip : TextOverflow.ellipsis,
     ),
   );

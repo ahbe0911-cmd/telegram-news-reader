@@ -8,7 +8,9 @@ import 'post_header.dart';
 import 'post_body_text.dart';
 import 'post_media_container.dart';
 import 'post_action_bar.dart';
-import '../pages/reader_view_page.dart';
+import '../pages/post_details_sheet.dart';
+import '../../domain/utils/news_content.dart';
+import '../../../media/presentation/widgets/playback_coordinator.dart';
 
 class PostCard extends StatefulWidget {
   const PostCard({
@@ -37,11 +39,23 @@ class PostCard extends StatefulWidget {
 }
 
 class _PostCardState extends State<PostCard> {
-  bool _expanded = false;
+  bool _opening = false;
 
-  void _toggleExpanded() {
-    setState(() => _expanded = !_expanded);
-    if (_expanded && !widget.isRead) widget.onRead?.call();
+  Future<void> _openDetails() async {
+    if (_opening) return;
+    _opening = true;
+    if (!widget.isRead) widget.onRead?.call();
+    // Pause the current media player before displaying a second media surface.
+    await PlaybackCoordinator.instance.pauseActive();
+    if (!mounted) return;
+    try {
+      await showPostDetailsSheet(context, post: widget.post,
+        localPaths: widget.localMediaPaths,
+        enableBookmark: widget.onBookmark != null,
+        initialBookmarked: widget.isBookmarked);
+    } finally {
+      _opening = false;
+    }
   }
 
   @override
@@ -55,13 +69,14 @@ class _PostCardState extends State<PostCard> {
   Widget _buildCard(BuildContext context) {
     final settings = AppSettings.instance;
     final post = widget.post;
-    final title = post.title.trim().isNotEmpty ? post.title.trim() : _firstLine(post.content);
-    final body = post.title.trim().isNotEmpty
-        ? post.content.trim()
-        : post.content.trim().substring(title.length).trim();
-    final images = post.attachments.where((a) => UniversalFileHandler.effectiveType(a) == PostAttachmentType.image).toList();
-    final hero = images.isNotEmpty && settings.showImages ? images.first : null;
-    final remaining = post.attachments.where((a) => a != hero).toList();
+    final content = NewsContent.fromPost(post);
+    final title = content.title;
+    final body = content.body;
+    final visible = post.attachments.where((a) =>
+      settings.showImages || UniversalFileHandler.effectiveType(a) != PostAttachmentType.image).toList();
+    final preview = visible.isEmpty ? null : visible.first;
+    final hero = preview != null &&
+      UniversalFileHandler.effectiveType(preview) == PostAttachmentType.image;
     final p = settings.compactCards ? 12.0 : 17.0;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -83,7 +98,7 @@ class _PostCardState extends State<PostCard> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: _toggleExpanded,
+        onTap: _openDetails,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -91,30 +106,30 @@ class _PostCardState extends State<PostCard> {
             PostHeader(post: post, accent: accent, p: p,
               isRead: widget.isRead, showReadStatus: widget.showReadStatus),
             if (title.isNotEmpty)
-              PostBodyText(text: title, expanded: _expanded,
+              PostBodyText(text: title, expanded: false,
                 scale: settings.newsTextScale, headline: true,
                 padding: EdgeInsetsDirectional.fromSTEB(p, 0, p,
-                  hero == null && body.isEmpty ? 4 : 7)),
-            if (hero != null)
-              PostMediaContainer(attachments: [hero], hero: true,
-                padding: p, localPaths: widget.localMediaPaths),
+                  body.isEmpty ? 4 : 5)),
             if (body.isNotEmpty)
-              PostBodyText(text: body, expanded: _expanded,
+              PostBodyText(text: body, expanded: false,
                 scale: settings.newsTextScale, lineHeight: settings.newsLineHeight,
-                padding: EdgeInsetsDirectional.fromSTEB(p, 7, p, 7)),
-            if (remaining.isNotEmpty)
-              PostMediaContainer(attachments: remaining, padding: p,
-                localPaths: widget.localMediaPaths),
+                padding: EdgeInsetsDirectional.fromSTEB(p, 0, p, 6)),
+            if (preview != null)
+              PostMediaContainer(attachments: [preview], hero: hero,
+                padding: p, localPaths: widget.localMediaPaths),
+            if (visible.length > 1)
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: p, end: p),
+                child: Align(alignment: AlignmentDirectional.centerStart,
+                  child: TextButton.icon(onPressed: _openDetails,
+                    icon: const Icon(Icons.collections_outlined, size: 17),
+                    label: Text('${visible.length - 1} پیوست دیگر'))),
+              ),
             PostActionBar(
-              isBookmarked: widget.isBookmarked, expanded: _expanded,
+              isBookmarked: widget.isBookmarked, expanded: false,
               padding: p, onBookmark: widget.onBookmark,
               onDownload: widget.onDownload,
-              onReader: post.content.trim().isEmpty ? null : () {
-                if (!widget.isRead) widget.onRead?.call();
-                Navigator.of(context).push(MaterialPageRoute<void>(
-                  builder: (_) => ReaderViewPage(post: post)));
-              },
-              onToggleExpanded: _toggleExpanded,
+              onToggleExpanded: _openDetails,
               onOpenSource: post.permalink == null ? null : () =>
                 Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => InAppBrowserPage(initialUrl: post.permalink!))),
@@ -126,19 +141,4 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
-  String _firstLine(String full) {
-    final value = full.trim();
-    // TDLib posts have no separate headline. Prefer a complete first
-    // sentence/line rather than truncating the headline at 85 characters.
-    final boundary = value.indexOf(RegExp(r'[؟.!\n]'));
-    if (boundary >= 18 && boundary < 190) {
-      return value.substring(0, boundary + 1).trim();
-    }
-    if (value.length <= 170) return value;
-    final stop = value.lastIndexOf(' ', 170);
-    return value.substring(0, stop >= 50 ? stop : 170).trim();
-  }
-
-
 }
-
