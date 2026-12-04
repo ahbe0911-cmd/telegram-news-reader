@@ -110,7 +110,7 @@ class SettingsPage extends StatelessWidget {
               const ListTile(
                 leading: Icon(Icons.info_outline_rounded),
                 title: Text('TelePulse'),
-                subtitle: Text('نسخه ۱.۸؛ اتصال مستقیم به تلگرام'),
+                subtitle: Text('نسخه ۲.۰؛ اتصال مستقیم به تلگرام'),
               ),
               const Divider(height: 1),
               ListTile(
