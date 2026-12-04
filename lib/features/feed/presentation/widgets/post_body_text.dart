@@ -17,6 +17,7 @@ class PostBodyText extends StatelessWidget {
     padding: padding,
     child: NewsLinkText(
       text: text,
+      textAlign: headline ? TextAlign.start : TextAlign.justify,
       style: headline
         ? AppTypography.newsHeadline.copyWith(
             fontFamily: AppTypography.titr, fontSize: (expanded ? 20 : 18) * scale,

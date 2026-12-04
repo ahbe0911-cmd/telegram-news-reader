@@ -74,16 +74,23 @@ def save_png(img, path, size):
 
 
 def main():
-    bg = gradient_background()
-    fg = foreground()
-    merged = Image.alpha_composite(bg, fg)
-    # Legacy icon uses a continuous rounded-square tile.
+    source = ROOT / "assets" / "icon" / "telepulse_3d.webp"
+    with Image.open(source) as image:
+        artwork = image.convert("RGBA").resize((SIZE, SIZE), Image.Resampling.LANCZOS)
+    # Keep the original artwork for the app toolbar and legacy icon.
     rounded = Image.new("L", (SIZE, SIZE), 0)
     ImageDraw.Draw(rounded).rounded_rectangle((0, 0, SIZE-1, SIZE-1),
-                                             radius=170, fill=255)
+                                             radius=160, fill=255)
+    merged = artwork.copy()
     merged.putalpha(rounded)
     save_png(merged, ROOT / "assets" / "icon" / "app_icon.png", 1024)
-    # Source images consumed by flutter_launcher_icons (NOT final mipmaps).
+    # Android masks adaptive layers. Fit the entire designed tile into
+    # the central safe zone so the paper plane and pulse are never clipped.
+    bg = artwork.crop((SIZE//4, SIZE//4, SIZE*3//4, SIZE*3//4))
+    bg = bg.resize((SIZE, SIZE), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(85))
+    fg = Image.new("RGBA", (SIZE, SIZE), (0, 0, 0, 0))
+    fitted = merged.resize((SIZE*2//3, SIZE*2//3), Image.Resampling.LANCZOS)
+    fg.alpha_composite(fitted, ((SIZE-fitted.width)//2, (SIZE-fitted.height)//2))
     save_png(fg, ROOT / "assets" / "icon" / "app_icon_foreground.png", 1024)
     save_png(bg, ROOT / "assets" / "icon" / "app_icon_background.png", 1024)
 

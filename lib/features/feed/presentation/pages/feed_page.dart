@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/settings/app_settings.dart';
 import '../../../telegram/telegram_providers.dart';
 import '../../../telegram/data/connection_health_monitor.dart';
@@ -288,17 +287,10 @@ class _FeedPageState extends ConsumerState<FeedPage>
               )
             : Row(
                 children: [
-                  Container(
-                    width: 32, height: 32,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppPalette.primary, AppPalette.violet],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(Icons.newspaper_rounded,
-                      color: Colors.white, size: 18),
-                  ),
+                  Image.asset('assets/icon/app_icon.png',
+                    width: 36, height: 36, fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                    semanticLabel: 'TelePulse'),
                   const SizedBox(width: 8),
                   const Flexible(child: Text('TelePulse',
                     maxLines: 1, overflow: TextOverflow.ellipsis)),

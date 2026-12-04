@@ -6,12 +6,14 @@ import '../../../web/presentation/pages/in_app_browser_page.dart';
 class NewsLinkText extends StatefulWidget {
   const NewsLinkText({
     required this.text, required this.style,
-    this.maxLines, this.overflow = TextOverflow.clip, super.key,
+    this.maxLines, this.overflow = TextOverflow.clip,
+    this.textAlign = TextAlign.start, super.key,
   });
   final String text;
   final TextStyle style;
   final int? maxLines;
   final TextOverflow overflow;
+  final TextAlign textAlign;
   @override
   State<NewsLinkText> createState() => _NewsLinkTextState();
 }
@@ -68,6 +70,7 @@ class _NewsLinkTextState extends State<NewsLinkText> {
       maxLines: widget.maxLines,
       overflow: widget.overflow,
       textDirection: TextDirection.rtl,
+      textAlign: widget.textAlign,
     );
   }
 }

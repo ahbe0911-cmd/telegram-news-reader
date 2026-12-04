@@ -20,7 +20,7 @@ class ReaderViewPage extends StatelessWidget {
         const SizedBox(height: 20),
         if (content.title.isNotEmpty) Text(content.title, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 12),
-        NewsLinkText(text: content.body, style: TextStyle(fontSize: 16 * settings.newsTextScale, height: settings.newsLineHeight, color: Theme.of(context).colorScheme.onSurface)),
+        NewsLinkText(text: content.body, textAlign: TextAlign.justify, style: TextStyle(fontSize: 16 * settings.newsTextScale, height: settings.newsLineHeight, color: Theme.of(context).colorScheme.onSurface)),
       ],
     ))));
   }

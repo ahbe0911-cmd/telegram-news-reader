@@ -76,12 +76,16 @@ void main() {
     expect(texts.first.style.fontFamily, 'Estedad');
     expect(texts.first.style.fontSize, inInclusiveRange(18, 20));
     expect(texts.last.maxLines, 3);
+    expect(texts.last.textAlign, TextAlign.justify);
+    expect(texts.first.textAlign, TextAlign.start);
     expect(find.text('۱۴۰۵/۰۸/۱۷'), findsOneWidget);
     expect(find.text('جدید'), findsOneWidget);
     await tester.tap(find.text('ادامه خبر'));
     await tester.pumpAndSettle();
     expect(find.text('متن کامل خبر'), findsOneWidget);
     expect(find.byType(DraggableScrollableSheet), findsOneWidget);
+    expect(tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).any(
+      (text) => text.maxLines == null && text.textAlign == TextAlign.justify), isTrue);
     expect(tester.widgetList<NewsLinkText>(find.byType(NewsLinkText)).any(
       (text) => text.maxLines == null), isTrue);
     await tester.tap(find.byTooltip('بستن متن کامل'));
